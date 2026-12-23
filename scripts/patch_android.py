@@ -36,7 +36,7 @@ private fun fetchRemoteMasail(): List<RemoteMasail> {
 """)
 start=s.index("@Composable fun MasailScreen(")
 end=s.index("@Composable fun AssistantScreen(", start)
-new="""@Composable fun MasailScreen(items:JSONArray,onAdd:()->Unit,onDelete:(Int)->Unit,m:Modifier=Modifier){
+new="""@Composable fun MasailScreen(savedItems:JSONArray,onAdd:()->Unit,onDelete:(Int)->Unit,m:Modifier=Modifier){
  val context = LocalContext.current
  var remoteItems by remember { mutableStateOf<List<RemoteMasail>>(emptyList()) }
  var loading by remember { mutableStateOf(true) }
@@ -80,11 +80,11 @@ new="""@Composable fun MasailScreen(items:JSONArray,onAdd:()->Unit,onDelete:(Int
    }
   }
   HorizontalDivider(Modifier.padding(vertical=10.dp),color=Gold.copy(alpha=.35f))
-  Row(verticalAlignment=Alignment.CenterVertically) { Text("Arsip pribadi",fontWeight=FontWeight.Bold,color=Forest,modifier=Modifier.weight(1f)); Text("${items.length()} catatan",fontSize=11.sp,color=Muted) }
-  if(items.length()==0) Text("Belum ada arsip pribadi. Gunakan tombol Tambah untuk menyimpan bahan musyawarah.",fontSize=12.sp,color=Muted,modifier=Modifier.padding(vertical=8.dp))
+  Row(verticalAlignment=Alignment.CenterVertically) { Text("Arsip pribadi",fontWeight=FontWeight.Bold,color=Forest,modifier=Modifier.weight(1f)); Text("${savedItems.length()} catatan",fontSize=11.sp,color=Muted) }
+  if(savedItems.length()==0) Text("Belum ada arsip pribadi. Gunakan tombol Tambah untuk menyimpan bahan musyawarah.",fontSize=12.sp,color=Muted,modifier=Modifier.padding(vertical=8.dp))
   else LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-   items(items.length()) { i ->
-    val o=items.optJSONObject(i)?:JSONObject()
+   items(savedItems.length()) { i ->
+    val o=savedItems.optJSONObject(i)?:JSONObject()
     Card(colors=CardDefaults.cardColors(containerColor=White)) { Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
      Column(Modifier.weight(1f)) { Text(o.optString("title"),fontWeight=FontWeight.Bold,color=Forest); Text(o.optString("question"),color=Ink,fontSize=13.sp); Text(o.optString("status"),color=Muted,fontSize=10.sp) }
      IconButton(onClick={onDelete(i)}) { Icon(Icons.Default.Delete,null,tint=Muted) }
