@@ -59,6 +59,11 @@ new="""@Composable fun MasailScreen(savedItems:JSONArray,onAdd:()->Unit,onDelete
  var loading by remember { mutableStateOf(true) }
  var error by remember { mutableStateOf("") }
  var refreshKey by remember { mutableIntStateOf(0) }
+ var searchQuery by remember { mutableStateOf("") }
+ val filteredRemoteItems = remoteItems.filter { doc ->
+  val q = searchQuery.trim()
+  q.isBlank() || doc.title.contains(q, ignoreCase=true) || doc.category.contains(q, ignoreCase=true) || doc.description.contains(q, ignoreCase=true)
+ }
  LaunchedEffect(refreshKey) {
   loading = true
   error = ""
@@ -74,12 +79,24 @@ new="""@Composable fun MasailScreen(savedItems:JSONArray,onAdd:()->Unit,onDelete
   }
   Text("Dokumen terbaru dari website Maktabah Al-Maromi",fontSize=12.sp,color=Muted)
   Spacer(Modifier.height(8.dp))
+  androidx.compose.material3.OutlinedTextField(
+   value=searchQuery,
+   onValueChange={searchQuery=it},
+   modifier=Modifier.fillMaxWidth(),
+   singleLine=true,
+   placeholder={ Text("Cari pembahasan, contoh: MBG, zakat, puasa…",fontSize=12.sp) },
+   leadingIcon={ Icon(Icons.Default.Search,contentDescription="Cari") },
+   trailingIcon={ if(searchQuery.isNotBlank()) IconButton(onClick={searchQuery=""}) { Icon(Icons.Default.Close,"Hapus pencarian") } },
+   shape=RoundedCornerShape(14.dp)
+  )
+  Spacer(Modifier.height(8.dp))
   when {
    loading -> Row(Modifier.fillMaxWidth().padding(16.dp),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) { CircularProgressIndicator(modifier=Modifier.size(22.dp),strokeWidth=2.dp); Spacer(Modifier.width(10.dp)); Text("Memuat dokumen online…",fontSize=12.sp,color=Muted) }
    error.isNotBlank() -> Card(colors=CardDefaults.cardColors(containerColor=White)) { Column(Modifier.fillMaxWidth().padding(14.dp)) { Text(error,color=Ink,fontSize=13.sp); TextButton(onClick={refreshKey++}) { Text("Coba lagi") } } }
    remoteItems.isEmpty() -> Text("Belum ada dokumen yang dipublikasikan di website.",fontSize=12.sp,color=Muted,modifier=Modifier.padding(8.dp))
+   filteredRemoteItems.isEmpty() -> Text("Tidak ditemukan pembahasan untuk \"$searchQuery\".",fontSize=12.sp,color=Muted,modifier=Modifier.padding(8.dp))
    else -> LazyColumn(Modifier.weight(1f,false),verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=12.dp)) {
-    items(remoteItems) { doc ->
+    items(filteredRemoteItems) { doc ->
      Card(Modifier.fillMaxWidth().clickable { try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(doc.url))) } catch (_: Exception) { android.widget.Toast.makeText(context,"Tidak dapat membuka PDF. Periksa aplikasi browser.",android.widget.Toast.LENGTH_LONG).show() } },colors=CardDefaults.cardColors(containerColor=White),shape=RoundedCornerShape(15.dp)) {
       Row(Modifier.fillMaxWidth().padding(13.dp),verticalAlignment=Alignment.CenterVertically) {
        Icon(Icons.Default.PictureAsPdf,null,tint=Gold,modifier=Modifier.size(30.dp))
