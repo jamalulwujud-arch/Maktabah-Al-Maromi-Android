@@ -132,7 +132,7 @@ s=s.replace('Text(aiPage.optString("translation")','Text("Teks berharakat (hasil
 s=s.replace('Text("Harakat otomatis, terjemah AI, dan i\\'rab otomatis belum aktif pada versi offline ini.",fontSize=12.sp,color=Ink,lineHeight=18.sp)','Text("AI memerlukan internet dan API key dengan biaya terpisah. Hasil disimpan per halaman dan perlu ditelaah.",fontSize=12.sp,color=Ink,lineHeight=18.sp)')
 p.write_text(s)
 g=Path("maromi-android/app/build.gradle.kts");v=g.read_text()
-v=re.sub(r"versionCode\\s*=\\s*\\d+","versionCode = 13",v,count=1)
+v=re.sub(r"versionCode\s*=\s*\d+","versionCode = 13",v,count=1)
 v=re.sub(r'versionName\\s*=\\s*"[^"]+"','versionName = "1.10.0"',v,count=1)
 g.write_text(v)
 print("AI page features patched")
