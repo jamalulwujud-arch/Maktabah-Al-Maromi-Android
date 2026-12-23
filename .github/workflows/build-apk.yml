@@ -35,7 +35,10 @@ jobs:
       - name: Apply Android integration fixes
         run: python3 scripts/patch_android.py
 
-      - name: Add SQLite book import and reader\n        run: python3 scripts/patch_sqlite_import.py\n\n      - name: Install website Arabic fonts\n        run: |
+      - name: Add SQLite book import and reader
+        run: python3 scripts/patch_sqlite_import.py
+
+      - name: Install website Arabic fonts\n        run: |
           mkdir -p maromi-android/app/src/main/res/font
           curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf' -o maromi-android/app/src/main/res/font/amiri_regular.ttf
           curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Bold.ttf' -o maromi-android/app/src/main/res/font/amiri_bold.ttf
