@@ -1,14 +1,5 @@
-      - name: Align Java and Kotlin
-        run: |
-          cat >> maromi-android/app/build.gradle.kts <<'EOF'
-          tasks.withType<JavaCompile>().configureEach {
-              sourceCompatibility = "17"
-              targetCompatibility = "17"
-          }
-          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-              kotlinOptions.jvmTarget = "17"
-          }
-          EOFname: Build APK Maktabah Al-Maromi
+
+name: Build APK Maktabah Al-Maromi
 
 on:
   workflow_dispatch:
@@ -41,6 +32,18 @@ jobs:
       - name: Extract project
         run: unzip -q Maktabah-Al-Maromi-Android-1.6.zip
 
+      - name: Align Java and Kotlin
+        run: |
+          cat >> maromi-android/app/build.gradle.kts <<'EOF'
+          tasks.withType<JavaCompile>().configureEach {
+              sourceCompatibility = "17"
+              targetCompatibility = "17"
+          }
+          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+              kotlinOptions.jvmTarget = "17"
+          }
+          EOF
+
       - name: Build APK
         run: gradle -p maromi-android :app:assembleDebug
 
@@ -50,3 +53,4 @@ jobs:
           name: Maktabah-Al-Maromi-APK
           path: maromi-android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 14
