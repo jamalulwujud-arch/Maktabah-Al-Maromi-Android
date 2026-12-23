@@ -43,15 +43,21 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract version 1.9.0 source
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p source
           unzip -q Maktabah-Asyroful-Maromi-Android-1.9.0-ROOT-READY.zip -d source
-          PROJECT_DIR="$(find source -type f \\( -name settings.gradle.kts -o -name settings.gradle \\) -printf '%h\\n' | head -n 1)"
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "Gradle settings file not found in uploaded 1.9.0 archive."
-            find source -maxdepth 4 -type f | head -100
+          SETTINGS_FILE="$(find source -name settings.gradle.kts -print -quit)"
+          if [ -z "$SETTINGS_FILE" ]; then
+            SETTINGS_FILE="$(find source -name settings.gradle -print -quit)"
+          fi
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "Gradle settings file not found. Archive contents:"
+            find source -maxdepth 5 -type f | head -150
             exit 1
           fi
+          PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Android project found at: $PROJECT_DIR"
 
