@@ -63,7 +63,7 @@ new="""@Composable fun MasailScreen(savedItems:JSONArray,onAdd:()->Unit,onDelete
   loading = true
   error = ""
   try { remoteItems = withContext(Dispatchers.IO) { fetchRemoteMasail() } }
-  catch (e: Exception) { error = "Belum dapat memuat dokumen dari website. Periksa koneksi internet lalu coba muat ulang." }
+  catch (e: Exception) { error = "Gagal memuat dokumen: ${e.message ?: e.javaClass.simpleName}" }
   finally { loading = false }
  }
  Column(m.fillMaxSize().padding(18.dp)) {
