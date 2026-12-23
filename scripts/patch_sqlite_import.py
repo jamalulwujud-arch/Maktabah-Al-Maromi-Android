@@ -41,6 +41,12 @@ new=''' val importLauncher=rememberLauncherForActivityResult(ActivityResultContr
  }catch(e:Exception){message="Impor gagal: ${e.message?:e.javaClass.simpleName}"}}'''
 if old not in s: raise SystemExit("Pola impor lama tidak ditemukan; build dihentikan agar sumber tidak rusak.")
 s=s.replace(old,new)
+# Force Compose state refresh after persistence; this also reloads the saved JSON array.
+s=s.replace('saveArray(ctx,"books",custom)\\n     message=', 'saveArray(ctx,"books",custom)\\n     custom=JSONArray(custom.toString())\\n     message=')
+s=s.replace('custom=JSONArray(custom.toString());saveArray(ctx,"books",custom);message=', 'custom=JSONArray(custom.toString());saveArray(ctx,"books",custom);custom=JSONArray(custom.toString());message=')
+# Fail the build if generated importer does not assign the observable state.
+if 'custom=JSONArray(custom.toString()).put(JSONObject().put("id",id)' not in s:
+    raise SystemExit("SQLite import state assignment missing from generated source")
 s=s.replace('importLauncher.launch(arrayOf("application/json","*/*"))','importLauncher.launch(arrayOf("*/*"))')
 oldpages=''' val pages=remember(b.id,b.excerpt){b.excerpt.split("\\u000C").ifEmpty{listOf(b.excerpt)}}'''
 newpages=''' val pages=remember(b.id,b.excerpt,b.dbPath){
