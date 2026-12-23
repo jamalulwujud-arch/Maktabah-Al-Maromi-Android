@@ -129,6 +129,8 @@ s=s.replace('Text(b.translation,color=Ink,lineHeight=23.sp)','Text(aiPage.optStr
 s=s.replace('Text(b.explanation,color=Ink,lineHeight=23.sp)','Text(aiPage.optString("explanation").ifBlank{"Belum tersedia. Tekan AI Syarah untuk penjelasan dan pencarian rujukan kitab lain."},color=Ink,lineHeight=23.sp)',1)
 s=s.replace('Text("Sumber: '+chr(36)+'{b.source}",fontSize=10.sp,color=Muted)','Text("Sumber: "+b.source+" · Hasil AI perlu ditelaah.",fontSize=10.sp,color=Muted)',1)
 s=s.replace('Text(aiPage.optString("translation")','Text("Teks berharakat (hasil AI)",fontWeight=FontWeight.Bold,color=Forest)\n     Text(aiPage.optString("harakat").ifBlank{"Belum tersedia. Tekan AI Harakat."},color=Ink,textAlign=TextAlign.End,fontFamily=ArabicFontFamily)\n     Spacer(Modifier.height(16.dp));Text("Terjemah Indonesia (hasil AI)",fontWeight=FontWeight.Bold,color=Forest)\n     Text(aiPage.optString("translation")',1)
+s=s.replace('Text("Terjemah",fontWeight=FontWeight.Bold,color=Forest)','')
+s=s.replace("Harakat otomatis, terjemah AI, dan i'rab otomatis belum aktif pada versi offline ini.","AI memerlukan internet dan API key dengan biaya terpisah. Hasil disimpan per halaman dan perlu ditelaah.")
 p.write_text(s)
 g=Path("maromi-android/app/build.gradle.kts");v=g.read_text()
 v=re.sub(r"versionCode\s*=\s*\d+","versionCode = 13",v,count=1)
