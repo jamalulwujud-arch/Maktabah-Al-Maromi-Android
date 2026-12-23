@@ -32,12 +32,14 @@ jobs:
       - name: Extract project
         run: unzip -q Maktabah-Al-Maromi-Android-1.6.zip
 
-      - name: Align Java and Kotlin
+                   - name: Align Java and Kotlin
         run: |
-          cat >> maromi-android/app/build.gradle.kts <<'EOF'
-          tasks.withType<JavaCompile>().configureEach {
-              sourceCompatibility = "17"
-              targetCompatibility = "17"
+          cat >> maromi-android/app/build.gradle.kts <<'EOF'  
+ android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
           }
           tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
               kotlinOptions.jvmTarget = "17"
