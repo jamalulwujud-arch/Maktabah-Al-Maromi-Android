@@ -156,7 +156,7 @@ s=s.replace('var page by remember{mutableStateOf("Beranda")};var selected by rem
 s=s.replace('},{selected=null},Modifier.padding(p))','},{selected=null},Modifier.padding(p),selectedPage)')
 s=s.replace('"Cari"->SearchScreen(query,{query=it},filtered,{selected=it},Modifier.padding(p))',
 ''' "Cari"->SearchScreen(query,{query=it},books,{book,pageIndex->selectedPage=pageIndex;selected=book},Modifier.padding(p))''')
-old='''@Composable fun SearchScreen(query:String,onQuery:(String)->Unit,results:List<Book>,open:(Book)->Unit,m:Modifier=Modifier){Column(m.fillMaxSize().padding(18.dp)){Text("Pencarian Turats",fontSize=25.sp,fontWeight=FontWeight.Bold,color=Forest);Text("Cari judul, pengarang, kategori, atau teks ibarah.",fontSize=12.sp,color=Muted);Spacer(Modifier.height(12.dp));OutlinedTextField(query,onQuery,Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Ketik kata kunci Arab / Indonesia…")},leadingIcon={Icon(Icons.Default.Search,null)},shape=RoundedCornerShape(15.dp));Spacer(Modifier.height(12.dp));Text("\${results.size} hasil",fontSize=12.sp,color=Muted);BookList(results,open,Modifier.weight(1f))}}'''
+old='''@Composable fun SearchScreen(query:String,onQuery:(String)->Unit,results:List<Book>,open:(Book)->Unit,m:Modifier=Modifier){Column(m.fillMaxSize().padding(18.dp)){Text("Pencarian Turats",fontSize=25.sp,fontWeight=FontWeight.Bold,color=Forest);Text("Cari judul, pengarang, kategori, atau teks ibarah.",fontSize=12.sp,color=Muted);Spacer(Modifier.height(12.dp));OutlinedTextField(query,onQuery,Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Ketik kata kunci Arab / Indonesia…")},leadingIcon={Icon(Icons.Default.Search,null)},shape=RoundedCornerShape(15.dp));Spacer(Modifier.height(12.dp));Text("${results.size} hasil",fontSize=12.sp,color=Muted);BookList(results,open,Modifier.weight(1f))}}'''
 new='''@Composable fun SearchScreen(query:String,onQuery:(String)->Unit,books:List<Book>,open:(Book,Int)->Unit,m:Modifier=Modifier){
  var hits by remember { mutableStateOf<List<BookPageHit>>(emptyList()) }
  var searching by remember { mutableStateOf(false) }
@@ -181,7 +181,7 @@ new='''@Composable fun SearchScreen(query:String,onQuery:(String)->Unit,books:Li
    query.isBlank() -> EmptyState("Cari isi kitab","Masukkan kata Arab atau Indonesia untuk mencari seluruh halaman kitab.")
    searching -> Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically){CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp);Spacer(Modifier.width(10.dp));Text("Sedang mencari seluruh kitab…",fontSize=12.sp,color=Muted)}
    hits.isEmpty() -> EmptyState("Tidak ditemukan","Coba ejaan Arab, kata Indonesia, atau istilah lain.")
-   else -> Text("\${hits.size} halaman ditemukan",fontSize=12.sp,color=Muted)
+   else -> Text("${hits.size} halaman ditemukan",fontSize=12.sp,color=Muted)
   }
   LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=18.dp)){
    items(hits){hit->
@@ -199,7 +199,7 @@ new='''@Composable fun SearchScreen(query:String,onQuery:(String)->Unit,books:Li
 }'''
 if old not in s: raise SystemExit("SearchScreen source pattern not found")
 s=s.replace(old,new)
-s=s.replace('onBack:()->Unit,m:Modifier=Modifier){\\n val context=LocalContext.current\\n val pages=remember',
+s=s.replace('onBack:()->Unit,m:Modifier=Modifier){\n val context=LocalContext.current\n val pages=remember',
             'onBack:()->Unit,m:Modifier=Modifier,initialPage:Int=0){\\n val context=LocalContext.current\\n val pages=remember')
 s=s.replace('var pageIndex by remember(b.id){mutableIntStateOf(0)}',
             'var pageIndex by remember(b.id){mutableIntStateOf(initialPage.coerceAtLeast(0))}')
