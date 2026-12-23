@@ -58,6 +58,39 @@ newpages=''' val pages=remember(b.id,b.excerpt,b.dbPath){
  }'''
 if oldpages not in s: raise SystemExit("Pola halaman pembaca tidak ditemukan; build dihentikan.")
 s=s.replace(oldpages,newpages)
+
+# Search imported SQLite book bodies from the global Search screen, not only metadata.
+oldsearch=''' val filtered=books.filter{(category=="Semua"||it.category==category)&&(query.isBlank()||listOf(it.title,it.arabicTitle,it.author,it.category,it.excerpt,it.translation).any{s->s.contains(query,true)})}'''
+newsearch=''' fun bookContainsQuery(book:Book, rawQuery:String):Boolean {
+  val q=rawQuery.trim().lowercase()
+  if(q.isBlank()) return true
+  if(listOf(book.title,book.arabicTitle,book.author,book.category,book.excerpt,book.translation,book.description).any{it.contains(q,true)}) return true
+  if(book.dbPath.isBlank()) return false
+  val terms=when(q.replace("’","'")) {
+   "ijma","ijma'","ijmak","ijma’" -> listOf("إجماع","الاجماع","الإجماع","اجماع")
+   "qiyas","qiyās" -> listOf("قياس","القياس")
+   "quran","qur'an","alquran","al-qur'an" -> listOf("قرآن","القرآن")
+   "hadis","hadits","hadith" -> listOf("حديث","الحديث","أحاديث")
+   else -> listOf(rawQuery.trim())
+  }
+  return try {
+   val db=SQLiteDatabase.openDatabase(book.dbPath,null,SQLiteDatabase.OPEN_READONLY)
+   try {
+    var found=false
+    db.rawQuery("SELECT page FROM pages",null).use{c->
+     while(!found && c.moveToNext()){
+      val plain=Html.fromHtml(c.getString(0).orEmpty(),Html.FROM_HTML_MODE_LEGACY).toString()
+      found=terms.any{plain.contains(it,true)}
+     }
+    }
+    found
+   } finally { db.close() }
+  } catch(_:Exception) { false }
+ }
+ val filtered=remember(books,category,query){books.filter{(category=="Semua"||it.category==category)&&(query.isBlank()||bookContainsQuery(it,query))}}'''
+if oldsearch not in s: raise SystemExit("Global search source pattern not found; refusing to alter build patch.")
+s=s.replace(oldsearch,newsearch)
+
 # Preserve TOC navigation already in the reader patch; increment version for safe in-place update.
 s=s.replace("versionCode = 9","versionCode = 10").replace('versionName = "1.9.0"','versionName = "1.9.1"')
 p.write_text(s)
