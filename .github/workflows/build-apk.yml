@@ -5,7 +5,8 @@ on:
   push:
     paths:
       - 'Maktabah-Al-Maromi-Android-1.7-faedaht-website.zip'
-      - '.github/workflows/build-apk.yml'\n      - 'scripts/patch_android.py'
+      - '.github/workflows/build-apk.yml'
+      - 'scripts/patch_android.py'
 
 permissions:
   contents: read
