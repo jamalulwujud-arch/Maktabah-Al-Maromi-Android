@@ -101,13 +101,24 @@ s=s.replace('Text(b.arabicTitle,fontSize=14.sp,color=Ink)', 'Text(b.arabicTitle,
 s=s.replace('Text(b.arabicTitle,fontSize=15.sp,color=Ink)', 'Text(b.arabicTitle,fontSize=15.sp,color=Ink,fontFamily=ArabicFontFamily)')
 s=s.replace('Text(b.arabicTitle,fontSize=22.sp,color=Gold,textAlign=TextAlign.End,modifier=Modifier.fillMaxWidth())', 'Text(b.arabicTitle,fontSize=22.sp,color=Gold,textAlign=TextAlign.End,fontFamily=ArabicFontFamily,modifier=Modifier.fillMaxWidth())')
 s=s.replace('Text(pages[pageIndex],fontSize=font.sp,lineHeight=(font*1.9f).sp,color=Ink,textAlign=TextAlign.End,modifier=Modifier.fillMaxWidth())', 'Text(pages[pageIndex],fontSize=font.sp,lineHeight=(font*1.9f).sp,color=Ink,textAlign=TextAlign.End,fontFamily=ArabicFontFamily,modifier=Modifier.fillMaxWidth())')
-s=s.replace('Text("Versi 1.6.1",fontSize=11.sp,color=Muted)', 'Text("Versi 1.8.0",fontSize=11.sp,color=Muted)')
+s=s.replace('Text("Versi 1.6.1",fontSize=11.sp,color=Muted)', 'Text("Versi 1.9.0",fontSize=11.sp,color=Muted)')
 p.write_text(s)
 manifest=root/"app/src/main/AndroidManifest.xml"
 m=manifest.read_text().replace('<manifest xmlns:android="http://schemas.android.com/apk/res/android">','<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="android.permission.INTERNET" />')
 manifest.write_text(m)
 build=root/"app/build.gradle.kts"
-g=build.read_text().replace("versionCode = 7","versionCode = 8").replace('versionName = "1.6.0"','versionName = "1.8.0"')
+g=build.read_text().replace("versionCode = 7","versionCode = 9").replace('versionName = "1.6.0"','versionName = "1.9.0"')
 if "kotlinx-coroutines-android" not in g:
     g=g.replace('implementation("androidx.navigation:navigation-compose:2.8.5")','implementation("androidx.navigation:navigation-compose:2.8.5")\n    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")')
 build.write_text(g)
+
+# Apply the requested new app identity consistently.
+src = root/"app/src/main/java/id/maromi/maktabah/MainActivity.kt"
+code = src.read_text()
+code = code.replace("مَكْتَبَةُ الْمَرَامِي", "مكتبة اشرف المرام")
+code = code.replace("Maktabah Al-Maromi", "MAKTABAH ASYROFUL MAROMI")
+src.write_text(code)
+manifest = root/"app/src/main/AndroidManifest.xml"
+manifest_text = manifest.read_text()
+manifest_text = manifest_text.replace('android:label="Maktabah Al-Maromi"', 'android:label="MAKTABAH ASYROFUL MAROMI"')
+manifest.write_text(manifest_text)
