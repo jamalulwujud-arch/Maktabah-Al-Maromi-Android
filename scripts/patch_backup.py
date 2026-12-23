@@ -208,6 +208,6 @@ main.write_text(s)
 build=Path("maromi-android/app/build.gradle.kts")
 v=build.read_text()
 import re
-v=re.sub(r'versionCode\s*=\s*\d+', 'versionCode = 12', v, count=1)
-v=re.sub(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.9.3"', v, count=1)
+v=re.sub(r'versionCode\s*=\s*\d+', 'versionCode = 13', v, count=1)
+v=re.sub(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.10.0"', v, count=1)
 build.write_text(v)
