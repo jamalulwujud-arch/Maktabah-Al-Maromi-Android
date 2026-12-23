@@ -61,6 +61,11 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Android project found at: $PROJECT_DIR"
 
+      - name: Inspect Kotlin compile error context
+        shell: bash
+        run: |
+          sed -n '150,180p' "$PROJECT_DIR/app/src/main/java/id/maromi/maktabah/MainActivity.kt"
+
       - name: Align Java and Kotlin JVM targets
         shell: bash
         run: |
