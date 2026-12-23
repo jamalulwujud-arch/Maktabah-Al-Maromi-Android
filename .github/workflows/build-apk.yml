@@ -39,6 +39,9 @@ jobs:
       - name: Add SQLite book import and reader
         run: python3 scripts/patch_sqlite_import.py
 
+      - name: Add complete backup and restore support
+        run: python3 scripts/patch_backup.py
+
       - name: Install website Arabic fonts
         run: |
           mkdir -p maromi-android/app/src/main/res/font maromi-android/app/src/main/assets
