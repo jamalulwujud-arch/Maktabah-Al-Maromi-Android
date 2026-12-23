@@ -154,6 +154,8 @@ build.write_text(g)
 # Apply the requested new app identity consistently.
 src = root/"app/src/main/java/id/maromi/maktabah/MainActivity.kt"
 code = src.read_text()
+# Remove non-functional demo book entries; keep website Faedah and user-imported books.
+code = code.replace("seedBooks+faedahBooks+x", "faedahBooks+x")
 code = code.replace("مَكْتَبَةُ الْمَرَامِي", "مكتبة اشرف المرام")
 code = code.replace("Maktabah Al-Maromi", "MAKTABAH ASYROFUL MAROMI")
 src.write_text(code)
