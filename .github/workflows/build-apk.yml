@@ -1,4 +1,4 @@
-name: Build APK Maktabah Al-Maromi
+name: Build APK Maktabah Al-Maromi SQLite
 
 on:
   workflow_dispatch:
