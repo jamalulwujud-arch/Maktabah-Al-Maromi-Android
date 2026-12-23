@@ -23,7 +23,7 @@ new=''' val importLauncher=rememberLauncherForActivityResult(ActivityResultContr
      fun info(key:String):String=db.rawQuery("SELECT value FROM info WHERE name=?",arrayOf(key)).use{c->if(c.moveToFirst())c.getString(0).orEmpty() else ""}
      val title=info("booktitle").ifBlank{displayName.substringBeforeLast('.').ifBlank{"Kitab SQLite"}}
      val card=info("bookcard")
-     val author=Regex("(?m)^المؤلف:\\s*(.+)$").find(card)?.groupValues?.get(1)?.trim().orEmpty()
+     val author=Regex("(?m)^المؤلف:\\\\s*(.+)$").find(card)?.groupValues?.get(1)?.trim().orEmpty()
      val first=db.rawQuery("SELECT page FROM pages ORDER BY partnumber,pagenumber,id LIMIT 1",null).use{c->if(c.moveToFirst())Html.fromHtml(c.getString(0).orEmpty(),Html.FROM_HTML_MODE_LEGACY).toString().trim() else ""}
      val count=db.rawQuery("SELECT COUNT(*) FROM pages",null).use{c->if(c.moveToFirst())c.getInt(0) else 0}
      if(count==0||first.isBlank())throw IllegalArgumentException("Database tidak berisi halaman kitab")
