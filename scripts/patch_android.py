@@ -80,18 +80,20 @@ new="""@Composable fun MasailScreen(savedItems:JSONArray,onAdd:()->Unit,onDelete
   }
   Text("Dokumen terbaru dari website Maktabah Al-Maromi",fontSize=12.sp,color=Muted)
   Spacer(Modifier.height(8.dp))
-  androidx.compose.material3.OutlinedTextField(
-   value=searchInput,
-   onValueChange={searchInput=it},
-   modifier=Modifier.weight(1f),
-   singleLine=true,
-   placeholder={ Text("Ketik: MBG, zakat, puasa, jual beli…",fontSize=12.sp) },
-   leadingIcon={ Icon(Icons.Default.Search,contentDescription="Kata kunci") },
-   trailingIcon={ if(searchInput.isNotBlank()) IconButton(onClick={searchInput="";searchQuery=""}) { Icon(Icons.Default.Close,"Hapus pencarian") } },
-   shape=RoundedCornerShape(14.dp)
-  )
-  Spacer(Modifier.width(8.dp))
-  Button(onClick={searchQuery=searchInput.trim()},shape=RoundedCornerShape(12.dp)) { Icon(Icons.Default.Search,null); Text("Cari") }
+  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+   androidx.compose.material3.OutlinedTextField(
+    value=searchInput,
+    onValueChange={searchInput=it},
+    modifier=Modifier.weight(1f),
+    singleLine=true,
+    placeholder={ Text("Ketik: MBG, zakat, puasa, jual beli…",fontSize=12.sp) },
+    leadingIcon={ Icon(Icons.Default.Search,contentDescription="Kata kunci") },
+    trailingIcon={ if(searchInput.isNotBlank()) IconButton(onClick={searchInput="";searchQuery=""}) { Icon(Icons.Default.Close,"Hapus pencarian") } },
+    shape=RoundedCornerShape(14.dp)
+   )
+   Spacer(Modifier.width(8.dp))
+   Button(onClick={searchQuery=searchInput.trim()},shape=RoundedCornerShape(12.dp)) { Icon(Icons.Default.Search,null); Text("Cari") }
+  }
   Spacer(Modifier.height(8.dp))
   when {
    loading -> Row(Modifier.fillMaxWidth().padding(16.dp),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) { CircularProgressIndicator(modifier=Modifier.size(22.dp),strokeWidth=2.dp); Spacer(Modifier.width(10.dp)); Text("Memuat dokumen online…",fontSize=12.sp,color=Muted) }
