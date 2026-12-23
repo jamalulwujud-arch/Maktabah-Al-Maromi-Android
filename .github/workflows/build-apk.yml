@@ -8,6 +8,7 @@ on:
       - '.github/workflows/build-apk.yml'
       - 'scripts/patch_android.py'
       - 'scripts/patch_sqlite_import.py'
+      - 'scripts/patch_backup.py'
 
 permissions:
   contents: read
