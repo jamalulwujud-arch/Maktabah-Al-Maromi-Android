@@ -199,8 +199,7 @@ new='''@Composable fun SearchScreen(query:String,onQuery:(String)->Unit,books:Li
 }'''
 if old not in s: raise SystemExit("SearchScreen source pattern not found")
 s=s.replace(old,new)
-s=s.replace('onBack:()->Unit,m:Modifier=Modifier){\n val context=LocalContext.current\n val pages=remember',
-            'onBack:()->Unit,m:Modifier=Modifier,initialPage:Int=0){\\n val context=LocalContext.current\\n val pages=remember')
+s=s.replace('onBack:()->Unit,m:Modifier=Modifier){','onBack:()->Unit,m:Modifier=Modifier,initialPage:Int=0){')
 s=s.replace('var pageIndex by remember(b.id){mutableIntStateOf(0)}',
             'var pageIndex by remember(b.id){mutableIntStateOf(initialPage.coerceAtLeast(0))}')
 main.write_text(s)
