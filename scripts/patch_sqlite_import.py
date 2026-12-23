@@ -27,7 +27,7 @@ new=''' val importLauncher=rememberLauncherForActivityResult(ActivityResultContr
      val first=db.rawQuery("SELECT page FROM pages ORDER BY partnumber,pagenumber,id LIMIT 1",null).use{c->if(c.moveToFirst())Html.fromHtml(c.getString(0).orEmpty(),Html.FROM_HTML_MODE_LEGACY).toString().trim() else ""}
      val count=db.rawQuery("SELECT COUNT(*) FROM pages",null).use{c->if(c.moveToFirst())c.getInt(0) else 0}
      if(count==0||first.isBlank())throw IllegalArgumentException("Database tidak berisi halaman kitab")
-     custom.put(JSONObject().put("id",id).put("title",title).put("arabicTitle",title).put("author",author).put("category","Lainnya").put("description",card.take(1500)).put("excerpt",first).put("translation","").put("explanation","Kitab SQLite • $count halaman").put("dbPath",target.absolutePath))
+     custom=JSONArray(custom.toString()).put(JSONObject().put("id",id).put("title",title).put("arabicTitle",title).put("author",author).put("category","Lainnya").put("description",card.take(1500)).put("excerpt",first).put("translation","").put("explanation","Kitab SQLite • $count halaman").put("dbPath",target.absolutePath))
      saveArray(ctx,"books",custom)
      message="Kitab $title berhasil diimpor ($count halaman)."
     } finally { db.close() }
@@ -36,7 +36,7 @@ new=''' val importLauncher=rememberLauncherForActivityResult(ActivityResultContr
    val raw=ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use{it.readText()}?:""
    val obj=JSONObject(raw);val arr=if(obj.has("books"))obj.getJSONArray("books")else JSONArray().put(obj);var added=0
    for(i in 0 until arr.length()){val item=arr.getJSONObject(i);if(item.optString("title").isBlank()||item.optString("excerpt").isBlank())continue;item.put("id",item.optString("id").ifBlank{"custom-${System.currentTimeMillis()}-$i"});custom.put(item);added++}
-   saveArray(ctx,"books",custom);message="$added kitab berhasil diimpor dari JSON."
+   custom=JSONArray(custom.toString());saveArray(ctx,"books",custom);message="$added kitab berhasil diimpor dari JSON."
   } else throw IllegalArgumentException("Format .$ext belum didukung. Pilih berkas .sqlite, .db, atau .json.")
  }catch(e:Exception){message="Impor gagal: ${e.message?:e.javaClass.simpleName}"}}'''
 if old not in s: raise SystemExit("Pola impor lama tidak ditemukan; build dihentikan agar sumber tidak rusak.")
