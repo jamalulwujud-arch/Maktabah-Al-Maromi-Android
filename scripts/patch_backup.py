@@ -82,3 +82,132 @@ p.write_text(s)
 build=Path('maromi-android/app/build.gradle.kts')
 g=build.read_text().replace('versionCode = 10','versionCode = 11').replace('versionName = "1.9.1"','versionName = "1.9.2"')
 build.write_text(g)
+
+
+# Upgrade global search from book metadata filtering to asynchronous page-level full-text search.
+main=Path("maromi-android/app/src/main/java/id/maromi/maktabah/MainActivity.kt")
+s=main.read_text()
+if "data class BookPageHit(" not in s:
+    marker='data class Book(val id:String'
+    i=s.find(marker)
+    if i<0: raise SystemExit("Book model marker not found")
+    s=s[:i]+'''data class BookPageHit(val book:Book,val pageIndex:Int,val pageLabel:String,val snippet:String)
+private fun normalizeArabicSearch(value:String):String {
+    val marks=Regex("[\\\\u064B-\\\\u065F\\\\u0670\\\\u06D6-\\\\u06ED]")
+    return marks.replace(value,"").replace(Regex("[أإآٱ]"),"ا").replace("ى","ي").lowercase(java.util.Locale.ROOT)
+}
+private fun searchBookPages(books:List<Book>, rawQuery:String):List<BookPageHit> {
+    val q=rawQuery.trim()
+    if(q.isBlank()) return emptyList()
+    val latin=q.lowercase(java.util.Locale.ROOT).replace("’","'")
+    val terms=when(latin) {
+        "ijma","ijma'","ijmak","ijma’" -> listOf("إجماع","الاجماع","الإجماع","اجماع")
+        "qiyas","qiyās" -> listOf("قياس","القياس")
+        "quran","qur'an","alquran","al-qur'an" -> listOf("قرآن","القرآن")
+        "hadis","hadits","hadith" -> listOf("حديث","الحديث","أحاديث")
+        else -> listOf(q)
+    }.map{normalizeArabicSearch(it)}
+    val hits=mutableListOf<BookPageHit>()
+    for(book in books) {
+        if(book.dbPath.isNotBlank()) {
+            try {
+                val db=SQLiteDatabase.openDatabase(book.dbPath,null,SQLiteDatabase.OPEN_READONLY)
+                try {
+                    db.rawQuery("SELECT partnumber,pagenumber,page FROM pages ORDER BY partnumber,pagenumber,id",null).use { c ->
+                        var index=0
+                        while(c.moveToNext()) {
+                            val plain=Html.fromHtml(c.getString(2).orEmpty(),Html.FROM_HTML_MODE_LEGACY).toString()
+                            val normalized=normalizeArabicSearch(plain)
+                            val found=terms.firstOrNull{it.isNotBlank() && normalized.contains(it)}
+                            if(found!=null) {
+                                val pos=normalized.indexOf(found).coerceAtLeast(0)
+                                val start=(pos-90).coerceAtLeast(0)
+                                val end=(pos+found.length+130).coerceAtMost(plain.length)
+                                val safeStart=start.coerceAtMost(plain.length)
+                                val snippet=plain.substring(safeStart,end.coerceAtLeast(safeStart)).replace(Regex("\\\\s+")," ").trim()
+                                val part=c.getString(0).orEmpty()
+                                val page=c.getString(1).orEmpty()
+                                val label=if(part.isNotBlank() && part!="0") "Juzuk $part · Halaman $page" else "Halaman $page"
+                                hits.add(BookPageHit(book,index,label,snippet))
+                            }
+                            index++
+                        }
+                    }
+                } finally { db.close() }
+            } catch(_:Exception) { }
+        } else {
+            val body=listOf(book.excerpt,book.translation,book.description,book.explanation).joinToString("\\n")
+            val normalized=normalizeArabicSearch(body)
+            val found=terms.firstOrNull{it.isNotBlank()&&normalized.contains(it)}
+            if(found!=null) hits.add(BookPageHit(book,0,"Halaman 1",body.take(220)))
+        }
+    }
+    return hits
+}
+
+'''+s[i:]
+start=s.find(" fun bookContainsQuery(book:Book, rawQuery:String):Boolean {")
+end=s.find("\\n val filtered=remember",start)
+if start>=0 and end>start: s=s[:start]+s[end:]
+s=s.replace('val filtered=remember(books,category,query){books.filter{(category=="Semua"||it.category==category)&&(query.isBlank()||bookContainsQuery(it,query))}}',
+'''val filtered=remember(books,category){books.filter{category=="Semua"||it.category==category}}''')
+s=s.replace('var page by remember{mutableStateOf("Beranda")};var selected by remember{mutableStateOf<Book?>(null)}',
+'''var page by remember{mutableStateOf("Beranda")};var selected by remember{mutableStateOf<Book?>(null)};var selectedPage by remember{mutableIntStateOf(0)}''')
+s=s.replace('},{selected=null},Modifier.padding(p))','},{selected=null},Modifier.padding(p),selectedPage)')
+s=s.replace('"Cari"->SearchScreen(query,{query=it},filtered,{selected=it},Modifier.padding(p))',
+''' "Cari"->SearchScreen(query,{query=it},books,{book,pageIndex->selectedPage=pageIndex;selected=book},Modifier.padding(p))''')
+old='''@Composable fun SearchScreen(query:String,onQuery:(String)->Unit,results:List<Book>,open:(Book)->Unit,m:Modifier=Modifier){Column(m.fillMaxSize().padding(18.dp)){Text("Pencarian Turats",fontSize=25.sp,fontWeight=FontWeight.Bold,color=Forest);Text("Cari judul, pengarang, kategori, atau teks ibarah.",fontSize=12.sp,color=Muted);Spacer(Modifier.height(12.dp));OutlinedTextField(query,onQuery,Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Ketik kata kunci Arab / Indonesia…")},leadingIcon={Icon(Icons.Default.Search,null)},shape=RoundedCornerShape(15.dp));Spacer(Modifier.height(12.dp));Text("\${results.size} hasil",fontSize=12.sp,color=Muted);BookList(results,open,Modifier.weight(1f))}}'''
+new='''@Composable fun SearchScreen(query:String,onQuery:(String)->Unit,books:List<Book>,open:(Book,Int)->Unit,m:Modifier=Modifier){
+ var hits by remember { mutableStateOf<List<BookPageHit>>(emptyList()) }
+ var searching by remember { mutableStateOf(false) }
+ LaunchedEffect(query,books) {
+  if(query.isBlank()) { hits=emptyList(); searching=false }
+  else {
+   searching=true
+   kotlinx.coroutines.delay(300)
+   val term=query
+   val result=withContext(Dispatchers.IO){searchBookPages(books,term)}
+   if(term==query) hits=result
+   searching=false
+  }
+ }
+ Column(m.fillMaxSize().padding(18.dp)){
+  Text("Pencarian Turats",fontSize=25.sp,fontWeight=FontWeight.Bold,color=Forest)
+  Text("Cari kata di seluruh isi kitab, bukan hanya judul.",fontSize=12.sp,color=Muted)
+  Spacer(Modifier.height(12.dp))
+  OutlinedTextField(query,onQuery,Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Contoh: ijma, إجماع, wudhu…")},leadingIcon={Icon(Icons.Default.Search,null)},shape=RoundedCornerShape(15.dp))
+  Spacer(Modifier.height(10.dp))
+  when {
+   query.isBlank() -> EmptyState("Cari isi kitab","Masukkan kata Arab atau Indonesia untuk mencari seluruh halaman kitab.")
+   searching -> Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically){CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp);Spacer(Modifier.width(10.dp));Text("Sedang mencari seluruh kitab…",fontSize=12.sp,color=Muted)}
+   hits.isEmpty() -> EmptyState("Tidak ditemukan","Coba ejaan Arab, kata Indonesia, atau istilah lain.")
+   else -> Text("\${hits.size} halaman ditemukan",fontSize=12.sp,color=Muted)
+  }
+  LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=18.dp)){
+   items(hits){hit->
+    Card(Modifier.fillMaxWidth().clickable{open(hit.book,hit.pageIndex)},colors=CardDefaults.cardColors(containerColor=White),shape=RoundedCornerShape(14.dp)){
+     Column(Modifier.padding(12.dp)){
+      Text(hit.book.title,fontWeight=FontWeight.Bold,color=Forest)
+      Text(hit.pageLabel,fontSize=11.sp,color=Gold)
+      Spacer(Modifier.height(4.dp))
+      Text(hit.snippet,fontSize=13.sp,color=Ink,maxLines=4,lineHeight=19.sp)
+     }
+    }
+   }
+  }
+ }
+}'''
+if old not in s: raise SystemExit("SearchScreen source pattern not found")
+s=s.replace(old,new)
+s=s.replace('onBack:()->Unit,m:Modifier=Modifier){\\n val context=LocalContext.current\\n val pages=remember',
+            'onBack:()->Unit,m:Modifier=Modifier,initialPage:Int=0){\\n val context=LocalContext.current\\n val pages=remember')
+s=s.replace('var pageIndex by remember(b.id){mutableIntStateOf(0)}',
+            'var pageIndex by remember(b.id){mutableIntStateOf(initialPage.coerceAtLeast(0))}')
+main.write_text(s)
+
+# Increment app version after the page-search feature is added.
+build=Path("maromi-android/app/build.gradle.kts")
+v=build.read_text()
+if 'versionName = "1.9.2"' not in v: raise SystemExit("Expected version 1.9.2 after backup patch")
+v=v.replace("versionCode = 11","versionCode = 12").replace('versionName = "1.9.2"','versionName = "1.9.3"')
+build.write_text(v)
