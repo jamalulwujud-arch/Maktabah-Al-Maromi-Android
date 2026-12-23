@@ -31,6 +31,19 @@ jobs:
       - name: Extract repaired project
         run: unzip -q Maktabah-Al-Maromi-Android-1.7-faedaht-website.zip
 
+
+      - name: Package extracted source for integration work
+        run: |
+          cd maromi-android
+          zip -qr ../android-source-inspection.zip app/src/main app/build.gradle.kts settings.gradle.kts build.gradle.kts gradle.properties
+      - name: Upload source inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: Maktabah-Al-Maromi-Source-Inspection
+          path: android-source-inspection.zip
+          if-no-files-found: error
+          retention-days: 3
+
       - name: Align Java and Kotlin
         run: |
           cat >> maromi-android/app/build.gradle.kts <<'EOF'
