@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'Maktabah-Al-Maromi-Android-1.6-fixed-source.zip'
+      - 'Maktabah-Al-Maromi-Android-1.7-faedaht-website.zip'
       - '.github/workflows/build-apk.yml'
 
 permissions:
@@ -29,7 +29,7 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract repaired project
-        run: unzip -q Maktabah-Al-Maromi-Android-1.6-fixed-source.zip
+        run: unzip -q Maktabah-Al-Maromi-Android-1.7-faedaht-website.zip
 
       - name: Align Java and Kotlin
         run: |
