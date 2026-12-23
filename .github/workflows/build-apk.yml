@@ -1,4 +1,4 @@
-name: Build APK Maktabah Al-Maromi SQLite
+name: Build APK Maktabah Al-Maromi Free Offline
 
 on:
   workflow_dispatch:
@@ -9,7 +9,6 @@ on:
       - 'scripts/patch_android.py'
       - 'scripts/patch_sqlite_import.py'
       - 'scripts/patch_backup.py'
-      - 'scripts/patch_ai.py'
 
 permissions:
   contents: read
@@ -43,9 +42,6 @@ jobs:
 
       - name: Add complete backup and restore support
         run: python3 scripts/patch_backup.py
-
-      - name: Add AI harakat translation and syarah
-        run: python3 scripts/patch_ai.py
 
       - name: Install website Arabic fonts
         run: |
