@@ -1,11 +1,10 @@
-
 name: Build APK Maktabah Al-Maromi
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'Maktabah-Al-Maromi-Android-1.6.zip'
+      - 'Maktabah-Al-Maromi-Android-1.6-fixed-source.zip'
       - '.github/workflows/build-apk.yml'
 
 permissions:
@@ -29,8 +28,8 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract project
-        run: unzip -q Maktabah-Al-Maromi-Android-1.6.zip
+      - name: Extract repaired project
+        run: unzip -q Maktabah-Al-Maromi-Android-1.6-fixed-source.zip
 
       - name: Align Java and Kotlin
         run: |
