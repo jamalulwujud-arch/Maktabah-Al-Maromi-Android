@@ -84,3 +84,5 @@ jobs:
           path: maromi-android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+# Rebuild after Kotlin regex escape correction
