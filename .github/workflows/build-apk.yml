@@ -1,4 +1,14 @@
-name: Build APK Maktabah Al-Maromi
+      - name: Align Java and Kotlin
+        run: |
+          cat >> maromi-android/app/build.gradle.kts <<'EOF'
+          tasks.withType<JavaCompile>().configureEach {
+              sourceCompatibility = "17"
+              targetCompatibility = "17"
+          }
+          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+              kotlinOptions.jvmTarget = "17"
+          }
+          EOFname: Build APK Maktabah Al-Maromi
 
 on:
   workflow_dispatch:
