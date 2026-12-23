@@ -12,26 +12,43 @@ private val ArabicFontFamily = FontFamily(
 )
 data class RemoteMasail(val id:String, val title:String, val category:String, val description:String, val created:String, val url:String)
 private fun fetchRemoteMasail(): List<RemoteMasail> {
-    val connection = (URL("https://maromi.vercel.app/api/bahsul-masail").openConnection() as HttpURLConnection)
-    connection.requestMethod = "GET"
-    connection.connectTimeout = 15000
-    connection.readTimeout = 20000
-    connection.setRequestProperty("Accept", "application/json")
-    try {
-        val code = connection.responseCode
-        if (code !in 200..299) throw IllegalStateException("Server mengembalikan kode $code")
-        val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-        val array = JSONObject(body).optJSONArray("items") ?: JSONArray()
-        val result = mutableListOf<RemoteMasail>()
-        for (i in 0 until array.length()) {
-            val item = array.optJSONObject(i) ?: continue
-            val path = item.optString("url")
-            if (item.optString("title").isBlank() || path.isBlank()) continue
-            val fullUrl = if (path.startsWith("http://") || path.startsWith("https://")) path else "https://maromi.vercel.app" + if (path.startsWith("/")) path else "/$path"
-            result += RemoteMasail(item.optString("id", i.toString()), item.optString("title"), item.optString("category"), item.optString("description"), item.optString("created"), fullUrl)
+    val hosts = listOf("https://maromi.vercel.app", "https://kunnasyah-al-maromi.vercel.app")
+    val failures = mutableListOf<String>()
+    for (host in hosts) {
+        val connection = (URL("$host/api/bahsul-masail").openConnection() as HttpURLConnection)
+        try {
+            connection.requestMethod = "GET"
+            connection.connectTimeout = 15000
+            connection.readTimeout = 25000
+            connection.setRequestProperty("Accept", "application/json")
+            connection.setRequestProperty("User-Agent", "Maktabah-Asyroful-Maromi-Android")
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) {
+                val detail = try { JSONObject(body).optString("error").ifBlank { body.take(160) } } catch (_: Exception) { body.take(160) }
+                failures += "$host: HTTP $code ${detail.ifBlank { "tanpa keterangan" }}"
+                continue
+            }
+            val array = try { JSONObject(body).optJSONArray("items") } catch (e: Exception) {
+                throw IllegalStateException("Respons API bukan JSON yang valid: ${e.message}")
+            } ?: throw IllegalStateException("Respons API tidak memiliki daftar items.")
+            val result = mutableListOf<RemoteMasail>()
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val path = item.optString("url")
+                if (item.optString("title").isBlank() || path.isBlank()) continue
+                val fullUrl = if (path.startsWith("http://") || path.startsWith("https://")) path else host + if (path.startsWith("/")) path else "/$path"
+                result += RemoteMasail(item.optString("id", i.toString()), item.optString("title"), item.optString("category"), item.optString("description"), item.optString("created"), fullUrl)
+            }
+            return result
+        } catch (e: Exception) {
+            failures += "$host: ${e.message ?: e.javaClass.simpleName}"
+        } finally {
+            connection.disconnect()
         }
-        return result
-    } finally { connection.disconnect() }
+    }
+    throw IllegalStateException(failures.joinToString(" | ").take(500))
 }
 """)
 start=s.index("@Composable fun MasailScreen(")
