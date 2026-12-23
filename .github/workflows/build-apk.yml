@@ -41,7 +41,7 @@ jobs:
           curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf' -o maromi-android/app/src/main/res/font/amiri_regular.ttf
           curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Bold.ttf' -o maromi-android/app/src/main/res/font/amiri_bold.ttf
           curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/notonaskharabic/NotoNaskhArabic%5Bwght%5D.ttf' -o maromi-android/app/src/main/res/font/noto_naskh_arabic.ttf
-          curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/OFL.txt' -o maromi-android/app/src/main/res/font/amiri_license.txt
+          curl -fL 'https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/OFL.txt' -o maromi-android/app/src/main/assets/OFL-Amiri.txt
 
 
       - name: Package extracted source for integration work
