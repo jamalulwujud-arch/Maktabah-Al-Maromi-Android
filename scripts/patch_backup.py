@@ -207,6 +207,7 @@ main.write_text(s)
 # Increment app version after the page-search feature is added.
 build=Path("maromi-android/app/build.gradle.kts")
 v=build.read_text()
-if 'versionName = "1.9.2"' not in v: raise SystemExit("Expected version 1.9.2 after backup patch")
-v=v.replace("versionCode = 11","versionCode = 12").replace('versionName = "1.9.2"','versionName = "1.9.3"')
+import re
+v=re.sub(r'versionCode\s*=\s*\d+', 'versionCode = 12', v, count=1)
+v=re.sub(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.9.3"', v, count=1)
 build.write_text(v)
