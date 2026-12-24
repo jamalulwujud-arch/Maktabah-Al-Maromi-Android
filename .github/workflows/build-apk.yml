@@ -9,6 +9,7 @@ on:
       - 'scripts/patch_android.py'
       - 'scripts/patch_sqlite_import.py'
       - 'scripts/patch_backup.py'
+      - 'scripts/patch_main_navigation.py'
 
 permissions:
   contents: read
@@ -42,6 +43,9 @@ jobs:
 
       - name: Add complete backup and restore support
         run: python3 scripts/patch_backup.py
+
+      - name: Add six-menu navigation and dedicated Faidah and Kitab search
+        run: python3 scripts/patch_main_navigation.py
 
       - name: Install website Arabic fonts
         run: |
