@@ -233,8 +233,8 @@ once('''  OutlinedTextField(value=findText,onValueChange={findText=it},modifier=
  "chapter search interface")
 
 
-once('''OutlinedButton(onClick={copyText("Terjemah \${b.title}",b.translation)},modifier=Modifier.weight(1f)){Icon(Icons.Default.Translate,null);Spacer(Modifier.width(5.dp));Text("Salin terjemah")}''',
-'''OutlinedButton(onClick={copyText("Terjemah \${b.title}",translated.ifBlank{b.translation})},modifier=Modifier.weight(1f),enabled=translated.isNotBlank()||b.translation.isNotBlank()){Icon(Icons.Default.Translate,null);Spacer(Modifier.width(5.dp));Text("Salin terjemah")}''',
+once('''OutlinedButton(onClick={copyText("Terjemah ${b.title}",b.translation)},modifier=Modifier.weight(1f)){Icon(Icons.Default.Translate,null);Spacer(Modifier.width(5.dp));Text("Salin terjemah")}''',
+'''OutlinedButton(onClick={copyText("Terjemah ${b.title}",translated.ifBlank{b.translation})},modifier=Modifier.weight(1f),enabled=translated.isNotBlank()||b.translation.isNotBlank()){Icon(Icons.Default.Translate,null);Spacer(Modifier.width(5.dp));Text("Salin terjemah")}''',
  "copy current page translation")
 
 # Preserve line and paragraph breaks for Arabic diacritization instead of flattening the page.
