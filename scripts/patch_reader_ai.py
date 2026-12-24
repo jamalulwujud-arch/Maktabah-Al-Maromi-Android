@@ -123,13 +123,15 @@ once('''     Text(b.translation,color=Ink,lineHeight=23.sp)
        aiBusy=true;aiError=""
        scope.launch {
         try {
-         val translator=Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(TranslateLanguage.ARABIC).setTargetLanguage(TranslateLanguage.INDONESIAN).build())
-         try {
-          Tasks.await(translator.downloadModelIfNeeded(DownloadConditions.Builder().build()))
-          val result=Tasks.await(translator.translate(pages[pageIndex]))
-          translated=result
-          prefs.edit().putString("translation_"+pageKey,result).apply()
-         } finally { translator.close() }
+         val result=withContext(Dispatchers.IO) {
+          val translator=Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(TranslateLanguage.ARABIC).setTargetLanguage(TranslateLanguage.INDONESIAN).build())
+          try {
+           Tasks.await(translator.downloadModelIfNeeded(DownloadConditions.Builder().build()))
+           Tasks.await(translator.translate(pages[pageIndex]))
+          } finally { translator.close() }
+         }
+         translated=result
+         prefs.edit().putString("translation_"+pageKey,result).apply()
         } catch(e:Exception){aiError="Terjemah gagal: "+(e.message?:e.javaClass.simpleName)}
         finally {aiBusy=false}
        }
