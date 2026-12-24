@@ -29,7 +29,7 @@ for _line in s.splitlines():
             continue
         _seen_imports.add(_line)
     _clean_lines.append(_line)
-s="\\n".join(_clean_lines)+"\\n"
+s="\n".join(_clean_lines)+"\n"
 
 # Add translator and cached on-device diacritizer to ReaderScreen after page state.
 once(''' var pageIndex by remember(b.id){mutableIntStateOf(initialPage.coerceAtLeast(0))}
