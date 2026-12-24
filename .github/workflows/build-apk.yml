@@ -1,4 +1,5 @@
 name: Build APK Maktabah Al-Maromi Free Offline
+# Rebuild after reader AI Kotlin fixes
 
 on:
   workflow_dispatch:
