@@ -123,51 +123,59 @@ window.runHarakat=async function(text){
  }
 ''', "reader state insertion")
 
-# Replace the disabled placeholder with actionable controls and results.
-once('''     Text(b.translation,color=Ink,lineHeight=23.sp)
-     Spacer(Modifier.height(16.dp));Text("Penjelasan pembelajaran",fontWeight=FontWeight.Bold,color=Forest)''',
-'''     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-      OutlinedButton(onClick={
-       if(aiBusy)return@OutlinedButton
-       aiBusy=true;aiError=""
-       harakatWebView.evaluateJavascript("window.runHarakat("+JSONObject.quote(pages[pageIndex])+")",null)
-      },modifier=Modifier.weight(1f),enabled=!aiBusy){Text(if(vocalized.isBlank())"Beri Harakat" else "Ulangi Harakat",fontSize=11.sp)}
-      OutlinedButton(onClick={
-       if(aiBusy)return@OutlinedButton
-       aiBusy=true;aiError=""
-       scope.launch {
-        try {
-         val result=withContext(Dispatchers.IO) {
-          val translator=Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(TranslateLanguage.ARABIC).setTargetLanguage(TranslateLanguage.INDONESIAN).build())
-          try {
-           Tasks.await(translator.downloadModelIfNeeded(DownloadConditions.Builder().build()))
-           Tasks.await(translator.translate(pages[pageIndex]))
-          } finally { translator.close() }
-         }
-         translated=result
-         prefs.edit().putString("translation_"+pageKey,result).apply()
-        } catch(e:Exception){aiError="Terjemah gagal: "+(e.message?:e.javaClass.simpleName)}
-        finally {aiBusy=false}
-       }
-      },modifier=Modifier.weight(1f),enabled=!aiBusy){Text(if(translated.isBlank())"Terjemahkan" else "Terjemah ulang",fontSize=11.sp)}
-     }
-     if(aiBusy)Row(verticalAlignment=Alignment.CenterVertically){CircularProgressIndicator(Modifier.size(16.dp),strokeWidth=2.dp);Spacer(Modifier.width(8.dp));Text("Memproses teks…",fontSize=11.sp,color=Muted)}
-     if(aiError.isNotBlank())Text(aiError,fontSize=11.sp,color=Color(0xFFB3261E))
-     if(vocalized.isNotBlank()){
-      Spacer(Modifier.height(10.dp));Text("Teks berharakat (otomatis)",fontWeight=FontWeight.Bold,color=Forest)
-      Text(vocalized,fontSize=font.sp,lineHeight=(font*1.9f).sp,color=Ink,textAlign=TextAlign.End,fontFamily=ArabicFontFamily,modifier=Modifier.fillMaxWidth())
-      TextButton(onClick={copyText("Teks berharakat",vocalized)}){Text("Salin harakat")}
-     }
-     if(translated.isNotBlank()){
-      Spacer(Modifier.height(10.dp));Text("Terjemah Indonesia (otomatis)",fontWeight=FontWeight.Bold,color=Forest)
-      Text(translated,color=Ink,lineHeight=23.sp)
-      TextButton(onClick={copyText("Terjemah Indonesia",translated)}){Text("Salin terjemah")}
-     }
-     Spacer(Modifier.height(16.dp));Text("Penjelasan pembelajaran",fontWeight=FontWeight.Bold,color=Forest)''',
- "reader AI controls")
-once('''     Text("Harakat otomatis, terjemah AI, dan i'rab otomatis belum aktif pada versi offline ini.",fontSize=12.sp,color=Ink,lineHeight=18.sp)''',
-'''     Text("Harakat menggunakan model Ichkil yang diunduh pertama kali (sekitar 22 MB), lalu diproses di perangkat. Terjemah memakai model Google ML Kit yang diunduh saat pertama digunakan. Keduanya dapat dipakai offline setelah model tersedia. Hasil otomatis bukan naskah tashih dan wajib diperiksa ustaz/ahli sebelum dijadikan rujukan.",fontSize=12.sp,color=Ink,lineHeight=18.sp)''',
- "remove disabled AI note")
+# Replace the previous paid-API reader controls with free on-device features.
+_start=s.find("  var aiPage by remember(b.id,pageIndex)")
+_end=s.find("  Column(Modifier.weight(1f).fillMaxWidth().verticalScroll", _start)
+if _start < 0 or _end < 0 or _end <= _start:
+    raise SystemExit("Patch gagal: blok AI lama pada ReaderScreen tidak ditemukan")
+_controls = """  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+   OutlinedButton(onClick={
+    if(aiBusy)return@OutlinedButton
+    aiBusy=true;aiError=""
+    harakatWebView.evaluateJavascript("window.runHarakat("+JSONObject.quote(pages[pageIndex])+")",null)
+   },modifier=Modifier.weight(1f),enabled=!aiBusy){Text("Beri Harakat",fontSize=11.sp)}
+   OutlinedButton(onClick={
+    if(aiBusy)return@OutlinedButton
+    aiBusy=true;aiError=""
+    scope.launch {
+     try {
+      val inputText=pages[pageIndex]
+      val result=withContext(Dispatchers.IO) {
+       val translator=Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(TranslateLanguage.ARABIC).setTargetLanguage(TranslateLanguage.INDONESIAN).build())
+       try {
+        Tasks.await(translator.downloadModelIfNeeded(DownloadConditions.Builder().build()))
+        inputText.chunked(3000).joinToString("\\\\n") { chunk -> Tasks.await(translator.translate(chunk)) }
+       } finally { translator.close() }
+      }
+      translated=result
+      prefs.edit().putString("translation_"+pageKey,result).apply()
+     } catch(e:Exception){aiError="Terjemah gagal: "+(e.message?:e.javaClass.simpleName)}
+     finally {aiBusy=false}
+    }
+   },modifier=Modifier.weight(1f),enabled=!aiBusy){Text("Terjemahkan",fontSize=11.sp)}
+  }
+  if(aiBusy)Row(verticalAlignment=Alignment.CenterVertically){CircularProgressIndicator(Modifier.size(16.dp),strokeWidth=2.dp);Spacer(Modifier.width(8.dp));Text("Memproses teks…",fontSize=11.sp,color=Muted)}
+  if(aiError.isNotBlank())Text(aiError,fontSize=11.sp,color=Color(0xFFB3261E))
+"""
+s=s[:_start]+_controls+s[_end:]
+
+# Replace old paid-API result fields with the local harakat/translation cache and book notes.
+_old='''     Text("Teks berharakat (hasil AI)",fontWeight=FontWeight.Bold,color=Forest)
+     Text(aiPage.optString("harakat").ifBlank{"Belum tersedia. Tekan AI Harakat."},color=Ink,textAlign=TextAlign.End,fontFamily=ArabicFontFamily)
+     Spacer(Modifier.height(16.dp));Text("Terjemah Indonesia (hasil AI)",fontWeight=FontWeight.Bold,color=Forest)
+     Text(aiPage.optString("translation").ifBlank{"Belum tersedia. Tekan AI Terjemah."},color=Ink,lineHeight=23.sp)
+     Spacer(Modifier.height(16.dp));Text("Penjelasan pembelajaran",fontWeight=FontWeight.Bold,color=Forest)
+     Text(aiPage.optString("explanation").ifBlank{"Belum tersedia. Tekan AI Syarah untuk penjelasan dan pencarian rujukan kitab lain."},color=Ink,lineHeight=23.sp)
+     Spacer(Modifier.height(12.dp));Text("Sumber: "+b.source+" · Hasil AI perlu ditelaah.",fontSize=10.sp,color=Muted)'''
+_new='''     Text("Teks berharakat (otomatis)",fontWeight=FontWeight.Bold,color=Forest)
+     Text(vocalized.ifBlank{"Belum tersedia. Tekan Beri Harakat."},color=Ink,textAlign=TextAlign.End,fontFamily=ArabicFontFamily)
+     Spacer(Modifier.height(16.dp));Text("Terjemah Indonesia (otomatis)",fontWeight=FontWeight.Bold,color=Forest)
+     Text(translated.ifBlank{"Belum tersedia. Tekan Terjemahkan."},color=Ink,lineHeight=23.sp)
+     Spacer(Modifier.height(16.dp));Text("Penjelasan / syarah",fontWeight=FontWeight.Bold,color=Forest)
+     Text(b.explanation.ifBlank{"Belum ada syarah tersimpan untuk kitab ini. Tambahkan penjelasan melalui data kitab atau catatan faidah."},color=Ink,lineHeight=23.sp)
+     Spacer(Modifier.height(12.dp));Text("Harakat dan terjemah otomatis harus diperiksa ahli sebelum dijadikan rujukan.",fontSize=10.sp,color=Muted)'''
+if _old not in s: raise SystemExit("Patch gagal: tampilan hasil AI lama tidak ditemukan")
+s=s.replace(_old,_new,1)
 
 # Keep the hidden WebView alive in the composition so its model runtime can be called.
 once(''' Column(m.fillMaxSize().padding(horizontal=16.dp)){''',
