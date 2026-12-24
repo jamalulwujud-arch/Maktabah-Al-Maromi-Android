@@ -59,15 +59,15 @@ once(''' var pageIndex by remember(b.id){mutableIntStateOf(initialPage.coerceAtL
    settings.allowContentAccess=false
    webViewClient=WebViewClient()
    addJavascriptInterface(object {
-    @JavascriptInterface fun onResult(value:String) {
+    @JavascriptInterface fun onResult(value:String, resultPageKey:String) {
      android.os.Handler(android.os.Looper.getMainLooper()).post {
-      vocalized=value
-      prefs.edit().putString("harakat_"+activePageKey,value).apply()
+      prefs.edit().putString("harakat_"+resultPageKey,value).apply()
+      if(activePageKey==resultPageKey) vocalized=value
       aiBusy=false
       aiError=""
      }
     }
-    @JavascriptInterface fun onError(value:String) {
+    @JavascriptInterface fun onError(value:String, resultPageKey:String) {
      android.os.Handler(android.os.Looper.getMainLooper()).post { aiBusy=false; aiError=value.take(300) }
     }
     @JavascriptInterface fun onReady() {
@@ -76,8 +76,7 @@ once(''' var pageIndex by remember(b.id){mutableIntStateOf(initialPage.coerceAtL
    },"AndroidBridge")
    loadDataWithBaseURL("https://huggingface.co","""
 <!doctype html><html><head><meta charset="utf-8"></head><body><script type="module">
-import * as ort from 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.mjs';
-ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+let ort=null;
 let session=null, config=null, loading=null;
 const base='https://huggingface.co/ichkil/ichkil/resolve/v0.3.0/';
 const combos=['','','َ','ُ','ِ','ْ','ّ','َّ','ُّ','ِّ','ً','ٌ','ٍ','ًّ','ٌّ','ٍّ'];
@@ -87,6 +86,7 @@ async function init(){
  if(session)return;
  if(loading)return loading;
  loading=(async()=>{
+  if(!ort){ort=await import('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.mjs');ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';}
   const c=await fetch(base+'config.json'); if(!c.ok)throw Error('Tidak dapat mengunduh konfigurasi model harakat.');
   config=await c.json();
   const m=await fetch(base+'model.onnx'); if(!m.ok)throw Error('Tidak dapat mengunduh model harakat.');
@@ -98,11 +98,11 @@ async function init(){
  })();
  try{await loading;}finally{loading=null;}
 }
-window.runHarakat=async function(text){
+window.runHarakat=async function(text,pageKey){
  try{
   await init();
   const baseText=strip(text); const chars=Array.from(baseText);
-  if(!chars.length){AndroidBridge.onResult(text);return;}
+  if(!chars.length){AndroidBridge.onResult(text,pageKey);return;}
   let ids=chars.map(ch=>Number(config.sym2id[ch]??config.sym2id['<unk>']??1));
   let out='';
   for(let start=0;start<ids.length;start+=1024){
@@ -119,8 +119,8 @@ window.runHarakat=async function(text){
     }else out+=ch;
    }
   }
-  AndroidBridge.onResult(out);
- }catch(e){AndroidBridge.onError(String(e&&e.message||e));}
+  AndroidBridge.onResult(out,pageKey);
+ }catch(e){AndroidBridge.onError(String(e&&e.message||e),pageKey);}
 };
 AndroidBridge.onReady();
 </script></body></html>""","text/html","UTF-8",null)
@@ -135,22 +135,28 @@ once('''     Text(b.translation,color=Ink,lineHeight=23.sp)
       OutlinedButton(onClick={
        if(aiBusy)return@OutlinedButton
        aiBusy=true;aiError=""
-       harakatWebView.evaluateJavascript("window.runHarakat("+JSONObject.quote(pages[pageIndex])+")",null)
+       val targetPageIndex=pageIndex
+       val targetPageText=pages.getOrElse(targetPageIndex){""}
+       val targetPageKey=b.id+"_"+targetPageIndex
+       harakatWebView.evaluateJavascript("window.runHarakat("+JSONObject.quote(targetPageText)+","+JSONObject.quote(targetPageKey)+")",null)
       },modifier=Modifier.weight(1f),enabled=!aiBusy && harakatReady){Text(if(!harakatReady)"Menyiapkan…" else if(vocalized.isBlank())"Beri Harakat" else "Ulangi Harakat",fontSize=11.sp)}
       OutlinedButton(onClick={
        if(aiBusy)return@OutlinedButton
        aiBusy=true;aiError=""
+       val targetPageIndex=pageIndex
+       val targetPageText=pages.getOrElse(targetPageIndex){""}
+       val targetPageKey=b.id+"_"+targetPageIndex
        scope.launch {
         try {
          val result=withContext(Dispatchers.IO) {
           val translator=Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(TranslateLanguage.ARABIC).setTargetLanguage(TranslateLanguage.INDONESIAN).build())
           try {
            Tasks.await(translator.downloadModelIfNeeded(DownloadConditions.Builder().build()))
-           pages[pageIndex].chunked(2800).joinToString("\\n") { part -> Tasks.await(translator.translate(part)) }
+           targetPageText.chunked(2800).joinToString("\\n") { part -> Tasks.await(translator.translate(part)) }
           } finally { translator.close() }
          }
-         translated=result
-         prefs.edit().putString("translation_"+pageKey,result).apply()
+         prefs.edit().putString("translation_"+targetPageKey,result).apply()
+         if(pageIndex==targetPageIndex) translated=result
         } catch(e:Exception){aiError="Terjemah gagal: "+(e.message?:e.javaClass.simpleName)}
         finally {aiBusy=false}
        }
@@ -190,7 +196,7 @@ build.write_text(g,encoding="utf-8")
 main.write_text(s,encoding="utf-8")
 build=root/"app/build.gradle.kts"
 g=build.read_text(encoding="utf-8")
-g=re.sub(r"versionCode\s*=\s*\d+", "versionCode = 15", g, count=1)
-g=re.sub(r"versionName\s*=\s*\"[^\"]+\"", "versionName = \"1.10.2\"", g, count=1)
+g=re.sub(r"versionCode\s*=\s*\d+", "versionCode = 16", g, count=1)
+g=re.sub(r"versionName\s*=\s*\"[^\"]+\"", "versionName = \"1.10.3\"", g, count=1)
 build.write_text(g,encoding="utf-8")
 print("AI reader patch applied: Ichkil ONNX WebView harakat + ML Kit Arabic-to-Indonesian translation + per-page cache.")
