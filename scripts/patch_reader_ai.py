@@ -45,15 +45,15 @@ once(''' var pageIndex by remember(b.id){mutableIntStateOf(initialPage.coerceAtL
    webViewClient=WebViewClient()
    addJavascriptInterface(object {
     @JavascriptInterface fun onResult(value:String) {
-     post {
+     android.os.Handler(android.os.Looper.getMainLooper()).post {
       vocalized=value
-      prefs.edit().putString("harakat_"+pageKey,value).apply()
+      prefs.edit().putString("harakat_"+activePageKey,value).apply()
       aiBusy=false
       aiError=""
      }
     }
     @JavascriptInterface fun onError(value:String) {
-     post { aiBusy=false; aiError=value.take(300) }
+     android.os.Handler(android.os.Looper.getMainLooper()).post { aiBusy=false; aiError=value.take(300) }
     }
    },"AndroidBridge")
    loadDataWithBaseURL("https://huggingface.co","""
@@ -73,6 +73,9 @@ async function init(){
   config=await c.json();
   const m=await fetch(base+'model.onnx'); if(!m.ok)throw Error('Tidak dapat mengunduh model harakat.');
   const bytes=await m.arrayBuffer();
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  const actual=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
+  if(actual!=='9779e1aca89cebc77a9b92037b7d700c422cdf6c3774d4883f4652f641f3f705')throw Error('Pemeriksaan keamanan model harakat gagal.');
   session=await ort.InferenceSession.create(bytes,{executionProviders:['wasm'],graphOptimizationLevel:'all'});
  })();
  try{await loading;}finally{loading=null;}
@@ -163,4 +166,9 @@ if "com.google.mlkit:translate" not in g:
     g=g.replace('dependencies {','dependencies {\\n    implementation("com.google.mlkit:translate:17.0.3")',1)
 build.write_text(g,encoding="utf-8")
 main.write_text(s,encoding="utf-8")
+build=root/"app/build.gradle.kts"
+g=build.read_text(encoding="utf-8")
+g=re.sub(r"versionCode\\s*=\\s*\\d+", "versionCode = 14", g, count=1)
+g=re.sub(r"versionName\\s*=\\s*\"[^\"]+\"", "versionName = \"1.10.1\"", g, count=1)
+build.write_text(g,encoding="utf-8")
 print("AI reader patch applied: Ichkil ONNX WebView harakat + ML Kit Arabic-to-Indonesian translation + per-page cache.")
