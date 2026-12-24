@@ -19,6 +19,18 @@ once("import androidx.compose.ui.text.font.FontWeight\n",
 once("import org.json.JSONObject\n",
      "import org.json.JSONObject\nimport kotlinx.coroutines.Dispatchers\nimport kotlinx.coroutines.launch\nimport kotlinx.coroutines.withContext\nimport com.google.mlkit.nl.translate.TranslateLanguage\nimport com.google.mlkit.nl.translate.Translation\nimport com.google.mlkit.nl.translate.TranslatorOptions\nimport com.google.mlkit.common.model.DownloadConditions\nimport com.google.android.gms.tasks.Tasks\n", "ML Kit imports")
 
+# The base project may already import coroutine classes. Remove duplicate import
+# declarations before Kotlin compilation; duplicate short names are a hard error.
+_seen_imports=set()
+_clean_lines=[]
+for _line in s.splitlines():
+    if _line.startswith("import "):
+        if _line in _seen_imports:
+            continue
+        _seen_imports.add(_line)
+    _clean_lines.append(_line)
+s="\\n".join(_clean_lines)+"\\n"
+
 # Add translator and cached on-device diacritizer to ReaderScreen after page state.
 once(''' var pageIndex by remember(b.id){mutableIntStateOf(initialPage.coerceAtLeast(0))}
  var findText by remember(b.id){mutableStateOf("")}''',
