@@ -17,7 +17,7 @@ once("import android.net.Uri\n",
 once("import androidx.compose.ui.text.font.FontWeight\n",
      "import androidx.compose.ui.text.font.FontWeight\nimport androidx.compose.ui.viewinterop.AndroidView\n", "AndroidView import")
 once("import org.json.JSONObject\n",
-     "import org.json.JSONObject\nimport com.google.mlkit.nl.translate.TranslateLanguage\nimport com.google.mlkit.nl.translate.Translation\nimport com.google.mlkit.nl.translate.TranslatorOptions\nimport com.google.mlkit.common.model.DownloadConditions\nimport com.google.android.gms.tasks.Tasks\n", "ML Kit imports")
+     "import org.json.JSONObject\nimport kotlinx.coroutines.Dispatchers\nimport kotlinx.coroutines.launch\nimport kotlinx.coroutines.withContext\nimport com.google.mlkit.nl.translate.TranslateLanguage\nimport com.google.mlkit.nl.translate.Translation\nimport com.google.mlkit.nl.translate.TranslatorOptions\nimport com.google.mlkit.common.model.DownloadConditions\nimport com.google.android.gms.tasks.Tasks\n", "ML Kit imports")
 
 # Add translator and cached on-device diacritizer to ReaderScreen after page state.
 once(''' var pageIndex by remember(b.id){mutableIntStateOf(initialPage.coerceAtLeast(0))}
@@ -31,8 +31,9 @@ once(''' var pageIndex by remember(b.id){mutableIntStateOf(initialPage.coerceAtL
  val scope=rememberCoroutineScope()
  val prefs=context.getSharedPreferences("page_ai_cache",Context.MODE_PRIVATE)
  val pageKey=b.id+"_"+pageIndex
+ var activePageKey by remember { mutableStateOf(pageKey) }
  LaunchedEffect(pageKey) {
-  vocalized=prefs.getString("harakat_"+pageKey,"").orEmpty()
+  activePageKey=pageKey
   translated=prefs.getString("translation_"+pageKey,"").orEmpty()
   aiError=""
  }
