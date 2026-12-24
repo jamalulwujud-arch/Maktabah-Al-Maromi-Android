@@ -229,7 +229,7 @@ once('''  OutlinedTextField(value=findText,onValueChange={findText=it},modifier=
    }
   }
   OutlinedTextField(value=findText,onValueChange={findText=it},modifier=Modifier.fillMaxWidth(),singleLine=true,shape=RoundedCornerShape(12.dp),placeholder={Text("Cari lafaz dalam seluruh naskah…")},leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={if(findText.isNotBlank())IconButton(onClick={findText=""}){Icon(Icons.Default.Close,"Hapus")}else null})
-  if(findText.isNotBlank()) Text("\$matches kecocokan · \${matchingPages.size} halaman memuat lafaz ini",fontSize=11.sp,color=Muted,modifier=Modifier.padding(start=8.dp,top=4.dp))''',
+  if(findText.isNotBlank()) Text("$matches kecocokan · ${matchingPages.size} halaman memuat lafaz ini",fontSize=11.sp,color=Muted,modifier=Modifier.padding(start=8.dp,top=4.dp))''',
  "chapter search interface")
 
 # Preserve line and paragraph breaks for Arabic diacritization instead of flattening the page.
