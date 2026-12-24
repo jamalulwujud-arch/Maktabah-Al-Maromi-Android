@@ -99,5 +99,6 @@ jobs:
           retention-days: 14
 
 # Rebuild after Kotlin regex escape correction
+# Rebuild after reader translation newline escaping fix
 
 # Rebuild to verify Compose library state refresh after SQLite import
