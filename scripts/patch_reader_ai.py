@@ -34,6 +34,7 @@ once(''' var pageIndex by remember(b.id){mutableIntStateOf(initialPage.coerceAtL
  var activePageKey by remember { mutableStateOf(pageKey) }
  LaunchedEffect(pageKey) {
   activePageKey=pageKey
+  vocalized=prefs.getString("harakat_"+pageKey,"").orEmpty()
   translated=prefs.getString("translation_"+pageKey,"").orEmpty()
   aiError=""
  }
