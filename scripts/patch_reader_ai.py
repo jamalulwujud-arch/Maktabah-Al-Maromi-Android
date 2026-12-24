@@ -207,7 +207,7 @@ once(''' var findText by remember(b.id){mutableStateOf("")}''',
 
 once(''' val matches=remember(b.excerpt,findText){if(findText.isBlank()) 0 else Regex(Regex.escape(findText),RegexOption.IGNORE_CASE).findAll(b.excerpt).count()}
  val matchingPages=remember(pages,findText){if(findText.isBlank()) emptyList() else pages.indices.filter{i->pages[i].contains(findText,true)}}''',
-''' fun searchNorm(value:String)=value.lowercase().replace('أ','ا').replace('إ','ا').replace('آ','ا').replace('ٱ','ا').replace('ى','ي').replace('ة','ه').replace(Regex("[\\u064B-\\u065F\\u0670]"),"").replace(Regex("\\s+")," ").trim()
+''' fun searchNorm(value:String)=value.lowercase().replace('أ','ا').replace('إ','ا').replace('آ','ا').replace('ٱ','ا').replace('ى','ي').replace('ة','ه').filterNot{it in '\\u064B'..'\\u065F'||it=='\\u0670'}.replace(Regex("""\\s+""")," ").trim()
  val normalizedQuery=remember(findText){searchNorm(findText)}
  val matchingPages=remember(pages,normalizedQuery){if(normalizedQuery.isBlank()) emptyList() else pages.indices.filter{i->searchNorm(pages[i]).contains(normalizedQuery)}}
  val matches=remember(pages,normalizedQuery){if(normalizedQuery.isBlank()) 0 else pages.sumOf{page->Regex(Regex.escape(normalizedQuery)).findAll(searchNorm(page)).count()}}
