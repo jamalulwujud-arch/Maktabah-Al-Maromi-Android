@@ -3,7 +3,7 @@ p=Path("maromi-android/app/src/main/java/id/maromi/maktabah/MainActivity.kt")
 s=p.read_text(encoding="utf-8")
 # Add horizontal scrolling for six mobile navigation destinations.
 if "import androidx.compose.foundation.horizontalScroll" not in s:
-    s=s.replace("import androidx.compose.foundation.clickable\\n", "import androidx.compose.foundation.clickable\\nimport androidx.compose.foundation.horizontalScroll\\n")
+    s=s.replace("import androidx.compose.foundation.clickable", "import androidx.compose.foundation.clickable\\nimport androidx.compose.foundation.horizontalScroll\\nimport androidx.compose.ui.draw.clip")
 old=''' val books=remember(custom,faedahBooks){val x=mutableListOf<Book>();for(i in 0 until custom.length()){val o=custom.optJSONObject(i)?:continue;x+=Book(o.optString("id"),o.optString("title"),o.optString("arabicTitle"),o.optString("author"),o.optString("category","Lainnya"),o.optString("description"),o.optString("excerpt"),o.optString("translation"),o.optString("explanation"),"Kitab tambahan",o.optString("dbPath"))};faedahBooks+x}'''
 new=''' val books=remember(custom){val x=mutableListOf<Book>();for(i in 0 until custom.length()){val o=custom.optJSONObject(i)?:continue;x+=Book(o.optString("id"),o.optString("title"),o.optString("arabicTitle"),o.optString("author"),o.optString("category","Lainnya"),o.optString("description"),o.optString("excerpt"),o.optString("translation"),o.optString("explanation"),"Kitab tambahan",o.optString("dbPath"))};x}'''
 if old not in s: raise SystemExit("Books source pattern mismatch")
