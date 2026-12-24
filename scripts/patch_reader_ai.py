@@ -232,6 +232,11 @@ once('''  OutlinedTextField(value=findText,onValueChange={findText=it},modifier=
   if(findText.isNotBlank()) Text("$matches kecocokan · ${matchingPages.size} halaman memuat lafaz ini",fontSize=11.sp,color=Muted,modifier=Modifier.padding(start=8.dp,top=4.dp))''',
  "chapter search interface")
 
+
+once('''OutlinedButton(onClick={copyText("Terjemah \${b.title}",b.translation)},modifier=Modifier.weight(1f)){Icon(Icons.Default.Translate,null);Spacer(Modifier.width(5.dp));Text("Salin terjemah")}''',
+'''OutlinedButton(onClick={copyText("Terjemah \${b.title}",translated.ifBlank{b.translation})},modifier=Modifier.weight(1f),enabled=translated.isNotBlank()||b.translation.isNotBlank()){Icon(Icons.Default.Translate,null);Spacer(Modifier.width(5.dp));Text("Salin terjemah")}''',
+ "copy current page translation")
+
 # Preserve line and paragraph breaks for Arabic diacritization instead of flattening the page.
 s=s.replace("replace(/\s+/g,' ').trim();", "replace(/\r\n?/g,'\n').replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim();")
 
