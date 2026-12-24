@@ -165,7 +165,7 @@ once(''' Column(m.fillMaxSize().padding(horizontal=16.dp)){''',
 build=root/"app/build.gradle.kts"
 g=build.read_text(encoding="utf-8")
 if "com.google.mlkit:translate" not in g:
-    g=g.replace('dependencies {','dependencies {\\n    implementation("com.google.mlkit:translate:17.0.3")',1)
+    g=g.replace('dependencies {','dependencies {\n    implementation("com.google.mlkit:translate:17.0.3")',1)
 build.write_text(g,encoding="utf-8")
 main.write_text(s,encoding="utf-8")
 build=root/"app/build.gradle.kts"
