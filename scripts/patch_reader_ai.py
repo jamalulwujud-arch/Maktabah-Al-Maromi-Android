@@ -233,7 +233,7 @@ once('''  OutlinedTextField(value=findText,onValueChange={findText=it},modifier=
  "chapter search interface")
 
 # Preserve line and paragraph breaks for Arabic diacritization instead of flattening the page.
-s=s.replace("replace(/\\s+/g,' ').trim();", "replace(/\\r\\n?/g,'\\n').replace(/[ \\t]+/g,' ').replace(/\\n{3,}/g,'\\n\\n').trim();")
+s=s.replace("replace(/\s+/g,' ').trim();", "replace(/\r\n?/g,'\n').replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim();")
 
 # ML Kit uses Google Maven and AndroidX; ensure the dependencies are present.
 build=root/"app/build.gradle.kts"
