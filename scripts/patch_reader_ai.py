@@ -187,6 +187,54 @@ once(''' Column(m.fillMaxSize().padding(horizontal=16.dp)){''',
   AndroidView(factory={harakatWebView},modifier=Modifier.size(1.dp))''',
  "attach WebView")
 
+
+# Add searchable chapter headings and improve whole-book Arabic search.
+once(''' var findText by remember(b.id){mutableStateOf("")}''',
+''' var findText by remember(b.id){mutableStateOf("")}
+ var chapterQuery by remember(b.id){mutableStateOf("")}
+ var showAllChapters by remember(b.id){mutableStateOf(false)}
+ val chapterEntries=remember(pages){
+  val rx=Regex("^(باب|كتاب|فصل|الباب|الكتاب|الفصل|المقصد|المطلب|تنبيه|مسألة|مقدمة|خاتمة|BAB |KITAB |FASAL |PASAL |MUQADDIMAH)",RegexOption.IGNORE_CASE)
+  val seen=linkedSetOf<String>()
+  val found=mutableListOf<Pair<String,Int>>()
+  pages.forEachIndexed { idx, page ->
+   page.split('\\\\n').map{it.trim().trim('ـ','-','•','*','[',']','(',')',' ')}
+    .filter{it.length in 4..110 && rx.containsMatchIn(it)}
+    .forEach{ line -> val key=line.lowercase().replace(Regex("\\\\\\\\s+")," "); if(seen.add(key))found.add(line to idx) }
+  }
+  found
+ }''', "chapter index state")
+
+once(''' val matches=remember(b.excerpt,findText){if(findText.isBlank()) 0 else Regex(Regex.escape(findText),RegexOption.IGNORE_CASE).findAll(b.excerpt).count()}
+ val matchingPages=remember(pages,findText){if(findText.isBlank()) emptyList() else pages.indices.filter{i->pages[i].contains(findText,true)}}''',
+''' fun searchNorm(value:String)=value.lowercase().replace('أ','ا').replace('إ','ا').replace('آ','ا').replace('ٱ','ا').replace('ى','ي').replace('ة','ه').replace(Regex("[\\\\u064B-\\\\u065F\\\\u0670]"),"").replace(Regex("\\\\s+")," ").trim()
+ val normalizedQuery=remember(findText){searchNorm(findText)}
+ val matchingPages=remember(pages,normalizedQuery){if(normalizedQuery.isBlank()) emptyList() else pages.indices.filter{i->searchNorm(pages[i]).contains(normalizedQuery)}}
+ val matches=remember(pages,normalizedQuery){if(normalizedQuery.isBlank()) 0 else pages.sumOf{page->Regex(Regex.escape(normalizedQuery)).findAll(searchNorm(page)).count()}}
+ val filteredChapters=remember(chapterEntries,chapterQuery){chapterEntries.filter{chapterQuery.isBlank()||it.first.contains(chapterQuery,true)}}''',
+ "whole book normalized search")
+
+once('''  OutlinedTextField(value=findText,onValueChange={findText=it},modifier=Modifier.fillMaxWidth(),singleLine=true,shape=RoundedCornerShape(12.dp),placeholder={Text("Cari lafaz dalam seluruh naskah…")},leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={if(findText.isNotBlank())IconButton(onClick={findText=""}){Icon(Icons.Default.Close,"Hapus")}else null})
+  if(findText.isNotBlank()) Text("$matches kecocokan · \${matchingPages.size} halaman memuat lafaz ini",fontSize=11.sp,color=Muted,modifier=Modifier.padding(start=8.dp,top=4.dp))''',
+'''  OutlinedTextField(value=chapterQuery,onValueChange={chapterQuery=it;showAllChapters=true},modifier=Modifier.fillMaxWidth(),singleLine=true,shape=RoundedCornerShape(12.dp),placeholder={Text("Cari bab / fasal dalam kitab…")},leadingIcon={Icon(Icons.Default.List,null)},trailingIcon={IconButton(onClick={showAllChapters=!showAllChapters}){Icon(Icons.Default.ExpandMore,"Daftar bab")}})
+  if(showAllChapters){
+   Card(Modifier.fillMaxWidth().heightIn(max=210.dp),colors=CardDefaults.cardColors(containerColor=White)){
+    if(filteredChapters.isEmpty()) Text(if(chapterEntries.isEmpty())"Judul bab belum terdeteksi otomatis pada naskah ini." else "Bab tidak ditemukan.",fontSize=12.sp,color=Muted,modifier=Modifier.padding(12.dp))
+    else Column(Modifier.verticalScroll(rememberScrollState())){
+     filteredChapters.take(80).forEach{entry->
+      Text(entry.first,fontSize=13.sp,color=Ink,modifier=Modifier.fillMaxWidth().clickable{pageIndex=entry.second;showAllChapters=false;chapterQuery=entry.first}.padding(horizontal=12.dp,vertical=9.dp))
+      HorizontalDivider(color=Cream)
+     }
+    }
+   }
+  }
+  OutlinedTextField(value=findText,onValueChange={findText=it},modifier=Modifier.fillMaxWidth(),singleLine=true,shape=RoundedCornerShape(12.dp),placeholder={Text("Cari lafaz dalam seluruh naskah…")},leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={if(findText.isNotBlank())IconButton(onClick={findText=""}){Icon(Icons.Default.Close,"Hapus")}else null})
+  if(findText.isNotBlank()) Text("\$matches kecocokan · \${matchingPages.size} halaman memuat lafaz ini",fontSize=11.sp,color=Muted,modifier=Modifier.padding(start=8.dp,top=4.dp))''',
+ "chapter search interface")
+
+# Preserve line and paragraph breaks for Arabic diacritization instead of flattening the page.
+s=s.replace("replace(/\\\\s+/g,' ').trim();", "replace(/\\\\r\\\\n?/g,'\\\\n').replace(/[ \\\\t]+/g,' ').replace(/\\\\n{3,}/g,'\\\\n\\\\n').trim();")
+
 # ML Kit uses Google Maven and AndroidX; ensure the dependencies are present.
 build=root/"app/build.gradle.kts"
 g=build.read_text(encoding="utf-8")
@@ -196,7 +244,7 @@ build.write_text(g,encoding="utf-8")
 main.write_text(s,encoding="utf-8")
 build=root/"app/build.gradle.kts"
 g=build.read_text(encoding="utf-8")
-g=re.sub(r"versionCode\s*=\s*\d+", "versionCode = 16", g, count=1)
-g=re.sub(r"versionName\s*=\s*\"[^\"]+\"", "versionName = \"1.10.3\"", g, count=1)
+g=re.sub(r"versionCode\s*=\s*\d+", "versionCode = 17", g, count=1)
+g=re.sub(r"versionName\s*=\s*\"[^\"]+\"", "versionName = \"1.10.4\"", g, count=1)
 build.write_text(g,encoding="utf-8")
 print("AI reader patch applied: Ichkil ONNX WebView harakat + ML Kit Arabic-to-Indonesian translation + per-page cache.")
