@@ -215,7 +215,7 @@ once(''' val matches=remember(b.excerpt,findText){if(findText.isBlank()) 0 else 
  "whole book normalized search")
 
 once('''  OutlinedTextField(value=findText,onValueChange={findText=it},modifier=Modifier.fillMaxWidth(),singleLine=true,shape=RoundedCornerShape(12.dp),placeholder={Text("Cari lafaz dalam seluruh naskah…")},leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={if(findText.isNotBlank())IconButton(onClick={findText=""}){Icon(Icons.Default.Close,"Hapus")}else null})
-  if(findText.isNotBlank()) Text("$matches kecocokan · \${matchingPages.size} halaman memuat lafaz ini",fontSize=11.sp,color=Muted,modifier=Modifier.padding(start=8.dp,top=4.dp))''',
+  if(findText.isNotBlank()) Text("$matches kecocokan · ${matchingPages.size} halaman memuat lafaz ini",fontSize=11.sp,color=Muted,modifier=Modifier.padding(start=8.dp,top=4.dp))''',
 '''  OutlinedTextField(value=chapterQuery,onValueChange={chapterQuery=it;showAllChapters=true},modifier=Modifier.fillMaxWidth(),singleLine=true,shape=RoundedCornerShape(12.dp),placeholder={Text("Cari bab / fasal dalam kitab…")},leadingIcon={Icon(Icons.Default.List,null)},trailingIcon={IconButton(onClick={showAllChapters=!showAllChapters}){Icon(Icons.Default.ExpandMore,"Daftar bab")}})
   if(showAllChapters){
    Card(Modifier.fillMaxWidth().heightIn(max=210.dp),colors=CardDefaults.cardColors(containerColor=White)){
