@@ -40,6 +40,7 @@ once(''' var pageIndex by remember(b.id){mutableIntStateOf(initialPage.coerceAtL
  var translated by remember(b.id,pageIndex){mutableStateOf("")}
  var aiBusy by remember { mutableStateOf(false) }
  var aiError by remember { mutableStateOf("") }
+ var harakatReady by remember { mutableStateOf(false) }
  val scope=rememberCoroutineScope()
  val prefs=context.getSharedPreferences("page_ai_cache",Context.MODE_PRIVATE)
  val pageKey=b.id+"_"+pageIndex
@@ -68,6 +69,9 @@ once(''' var pageIndex by remember(b.id){mutableIntStateOf(initialPage.coerceAtL
     }
     @JavascriptInterface fun onError(value:String) {
      android.os.Handler(android.os.Looper.getMainLooper()).post { aiBusy=false; aiError=value.take(300) }
+    }
+    @JavascriptInterface fun onReady() {
+     android.os.Handler(android.os.Looper.getMainLooper()).post { harakatReady=true; aiError="" }
     }
    },"AndroidBridge")
    loadDataWithBaseURL("https://huggingface.co","""
@@ -118,6 +122,7 @@ window.runHarakat=async function(text){
   AndroidBridge.onResult(out);
  }catch(e){AndroidBridge.onError(String(e&&e.message||e));}
 };
+AndroidBridge.onReady();
 </script></body></html>""","text/html","UTF-8",null)
   }
  }
@@ -131,7 +136,7 @@ once('''     Text(b.translation,color=Ink,lineHeight=23.sp)
        if(aiBusy)return@OutlinedButton
        aiBusy=true;aiError=""
        harakatWebView.evaluateJavascript("window.runHarakat("+JSONObject.quote(pages[pageIndex])+")",null)
-      },modifier=Modifier.weight(1f),enabled=!aiBusy){Text(if(vocalized.isBlank())"Beri Harakat" else "Ulangi Harakat",fontSize=11.sp)}
+      },modifier=Modifier.weight(1f),enabled=!aiBusy && harakatReady){Text(if(!harakatReady)"Menyiapkan…" else if(vocalized.isBlank())"Beri Harakat" else "Ulangi Harakat",fontSize=11.sp)}
       OutlinedButton(onClick={
        if(aiBusy)return@OutlinedButton
        aiBusy=true;aiError=""
@@ -141,7 +146,7 @@ once('''     Text(b.translation,color=Ink,lineHeight=23.sp)
           val translator=Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(TranslateLanguage.ARABIC).setTargetLanguage(TranslateLanguage.INDONESIAN).build())
           try {
            Tasks.await(translator.downloadModelIfNeeded(DownloadConditions.Builder().build()))
-           Tasks.await(translator.translate(pages[pageIndex]))
+           pages[pageIndex].chunked(2800).joinToString("\n") { part -> Tasks.await(translator.translate(part)) }
           } finally { translator.close() }
          }
          translated=result
@@ -151,6 +156,7 @@ once('''     Text(b.translation,color=Ink,lineHeight=23.sp)
        }
       },modifier=Modifier.weight(1f),enabled=!aiBusy){Text(if(translated.isBlank())"Terjemahkan" else "Terjemah ulang",fontSize=11.sp)}
      }
+     if(!harakatReady)Text("Menyiapkan mesin harakat. Pastikan internet aktif saat pemakaian pertama.",fontSize=11.sp,color=Muted)
      if(aiBusy)Row(verticalAlignment=Alignment.CenterVertically){CircularProgressIndicator(Modifier.size(16.dp),strokeWidth=2.dp);Spacer(Modifier.width(8.dp));Text("Memproses teks…",fontSize=11.sp,color=Muted)}
      if(aiError.isNotBlank())Text(aiError,fontSize=11.sp,color=Color(0xFFB3261E))
      if(vocalized.isNotBlank()){
@@ -184,7 +190,7 @@ build.write_text(g,encoding="utf-8")
 main.write_text(s,encoding="utf-8")
 build=root/"app/build.gradle.kts"
 g=build.read_text(encoding="utf-8")
-g=re.sub(r"versionCode\s*=\s*\d+", "versionCode = 14", g, count=1)
-g=re.sub(r"versionName\s*=\s*\"[^\"]+\"", "versionName = \"1.10.1\"", g, count=1)
+g=re.sub(r"versionCode\s*=\s*\d+", "versionCode = 15", g, count=1)
+g=re.sub(r"versionName\s*=\s*\"[^\"]+\"", "versionName = \"1.10.2\"", g, count=1)
 build.write_text(g,encoding="utf-8")
 print("AI reader patch applied: Ichkil ONNX WebView harakat + ML Kit Arabic-to-Indonesian translation + per-page cache.")
