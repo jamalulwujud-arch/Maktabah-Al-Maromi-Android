@@ -146,7 +146,7 @@ once('''     Text(b.translation,color=Ink,lineHeight=23.sp)
           val translator=Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(TranslateLanguage.ARABIC).setTargetLanguage(TranslateLanguage.INDONESIAN).build())
           try {
            Tasks.await(translator.downloadModelIfNeeded(DownloadConditions.Builder().build()))
-           pages[pageIndex].chunked(2800).joinToString("\n") { part -> Tasks.await(translator.translate(part)) }
+           pages[pageIndex].chunked(2800).joinToString("\\n") { part -> Tasks.await(translator.translate(part)) }
           } finally { translator.close() }
          }
          translated=result
