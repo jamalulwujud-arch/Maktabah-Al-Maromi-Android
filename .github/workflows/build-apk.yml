@@ -10,6 +10,7 @@ on:
       - 'scripts/patch_sqlite_import.py'
       - 'scripts/patch_backup.py'
       - 'scripts/patch_main_navigation.py'
+      - 'scripts/patch_reader_ai.py'
 
 permissions:
   contents: read
@@ -46,6 +47,9 @@ jobs:
 
       - name: Add six-menu navigation and dedicated Faidah and Kitab search
         run: python3 scripts/patch_main_navigation.py
+
+      - name: Add Arabic harakat and offline Indonesian translation to reader
+        run: python3 scripts/patch_reader_ai.py
 
       - name: Install website Arabic fonts
         run: |
