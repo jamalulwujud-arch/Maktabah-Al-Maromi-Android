@@ -249,7 +249,7 @@ build.write_text(g,encoding="utf-8")
 main.write_text(s,encoding="utf-8")
 build=root/"app/build.gradle.kts"
 g=build.read_text(encoding="utf-8")
-g=re.sub(r"versionCode\s*=\s*\d+", "versionCode = 17", g, count=1)
+g=re.sub(r"versionCode\s*=\s*\d+", "versionCode = 18", g, count=1)
 g=re.sub(r"versionName\s*=\s*\"[^\"]+\"", "versionName = \"1.10.4\"", g, count=1)
 build.write_text(g,encoding="utf-8")
 print("AI reader patch applied: Ichkil ONNX WebView harakat + ML Kit Arabic-to-Indonesian translation + per-page cache.")
