@@ -200,7 +200,7 @@ once(''' var findText by remember(b.id){mutableStateOf("")}''',
   pages.forEachIndexed { idx, page ->
    page.split('\\n').map{it.trim().trim('ـ','-','•','*','[',']','(',')',' ')}
     .filter{it.length in 4..110 && rx.containsMatchIn(it)}
-    .forEach{ line -> val key=line.lowercase().replace(Regex("""\\s+""")," "); if(seen.add(key))found.add(line to idx) }o idx) }
+    .forEach{ line -> val key=line.lowercase().replace(Regex("""\\s+""")," "); if(seen.add(key))found.add(line to idx) }
   }
   found
  }''', "chapter index state")
