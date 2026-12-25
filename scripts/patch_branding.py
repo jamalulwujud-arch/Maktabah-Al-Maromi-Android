@@ -32,7 +32,9 @@ vector='''<vector xmlns:android="http://schemas.android.com/apk/res/android" and
 d=root/"res/mipmap-anydpi"; d.mkdir(parents=True,exist_ok=True)
 (d/"ic_launcher.xml").write_text(vector,encoding="utf-8")
 (d/"ic_launcher_round.xml").write_text(vector,encoding="utf-8")
-adaptive='''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/launcher_background"/><foreground android:drawable="@mipmap/ic_launcher"/></adaptive-icon>'''
+fg=root/"res/drawable"; fg.mkdir(parents=True,exist_ok=True)
+(fg/"ic_launcher_foreground.xml").write_text(vector,encoding="utf-8")
+adaptive='''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/launcher_background"/><foreground android:drawable="@drawable/ic_launcher_foreground"/></adaptive-icon>'''
 d26=root/"res/mipmap-anydpi-v26"; d26.mkdir(parents=True,exist_ok=True)
 (d26/"ic_launcher.xml").write_text(adaptive,encoding="utf-8")
 (d26/"ic_launcher_round.xml").write_text(adaptive,encoding="utf-8")
