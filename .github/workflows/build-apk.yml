@@ -11,6 +11,7 @@ on:
       - 'scripts/patch_backup.py'
       - 'scripts/patch_main_navigation.py'
       - 'scripts/patch_reader_ai.py'
+      - 'scripts/patch_bahtsul_ai.py'
       - 'scripts/patch_branding.py'
 
 permissions:
@@ -51,6 +52,9 @@ jobs:
 
       - name: Add Arabic harakat and offline Indonesian translation to reader
         run: python3 scripts/patch_reader_ai.py
+
+      - name: Add Bahtsul Masail AI assistant and reference website
+        run: python3 scripts/patch_bahtsul_ai.py
 
       - name: Apply final Al-Maromi branding and launcher icon
         run: python3 scripts/patch_branding.py
