@@ -67,7 +67,7 @@ private fun findFiqhReferences(books:List<Book>,question:String):String {
   } catch(_:Exception) {}
   if(found.size>=8) break
  }
- found.take(8).joinToString("\n\n")
+ return found.take(8).joinToString("\n\n")
 }
 private fun askMaromiAi(question:String,key:String,model:String,refs:String):String {
  require(question.isNotBlank()){"Pertanyaan masih kosong."};require(key.isNotBlank()){"API key belum diatur."}
