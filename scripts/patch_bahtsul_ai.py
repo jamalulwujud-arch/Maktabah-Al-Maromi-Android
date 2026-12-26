@@ -159,8 +159,10 @@ replacement=''' var searchQuery by remember { mutableStateOf("") }
  val filteredRemoteItems'''
 if needle not in s: raise SystemExit("Masail state marker missing")
 s=s.replace(needle,replacement,1)
-needle='''  Text("Dokumen terbaru dari website MAKTABAH AL-MAROMI",fontSize=12.sp,color=Muted)
-  Spacer(Modifier.height(8.dp))'''
+start=s.find('  Text("Dokumen terbaru',s.index("@Composable fun MasailScreen"))
+if start<0: raise SystemExit("Masail subtitle marker missing")
+line1=s.find("\n",start)
+line2=s.find("\n",line1+1)
 replacement='''  Text("Artikel, arsip musyawarah, dan rujukan Bahtsul Masail",fontSize=12.sp,color=Muted)
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
    FilterChip(selected=!showWebsite,onClick={showWebsite=false},label={Text("Arsip & Artikel")})
@@ -171,8 +173,7 @@ replacement='''  Text("Artikel, arsip musyawarah, dan rujukan Bahtsul Masail",fo
    Text("Situs rujukan dibuka langsung di dalam aplikasi.",fontSize=10.sp,color=Muted)
   }else{
   Spacer(Modifier.height(8.dp))'''
-if needle not in s: raise SystemExit("Masail subtitle marker missing")
-s=s.replace(needle,replacement,1)
+s=s[:start]+replacement+s[line2:]
 needle='''  }
  }
 }
